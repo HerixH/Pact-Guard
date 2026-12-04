@@ -18,7 +18,7 @@ export function Header() {
     <header className="sticky top-0 z-40 border-b border-white/5 bg-[#0b0d0a]/85 backdrop-blur-md">
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-5">
         <Link href="/" className="flex min-w-0 items-center" onClick={() => setOpen(false)}>
-          <Logo className="h-8 w-auto sm:h-11" />
+          <Logo className="h-8 w-auto sm:h-10" />
         </Link>
         <nav className="hidden items-center gap-8 text-base font-medium text-zinc-300 md:flex">
           {links.map((link) =>

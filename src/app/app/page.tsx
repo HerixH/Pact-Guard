@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { erc20Abi } from "viem";
 import { useAccount, useReadContract, useReadContracts } from "wagmi";
+import { Mark } from "@/components/mark";
 import { MaterialCard } from "@/components/material-card";
 import { WalletButton } from "@/components/wallet-button";
 import { IconBadge } from "@/components/ui";
@@ -118,9 +119,7 @@ export default function AppHomePage() {
             <p className="mt-1 text-lg font-semibold">Milestone USDC</p>
             <div className="py-8">
               <IconBadge>
-                <svg viewBox="0 0 24 24" className="h-9 w-9" fill="none" stroke="currentColor" strokeWidth="1.6">
-                  <path d="M12 3 19 5.5v6.2c0 4.2-2.8 7.2-7 8.8-4.2-1.6-7-4.6-7-8.8V5.5L12 3Z" />
-                </svg>
+                <Mark className="h-10 w-10" />
               </IconBadge>
               <p className="mt-4 text-center text-sm text-zinc-300">
                 Funds leave escrow when the client releases, refunds an unsubmitted milestone, or a dispute freezes them.

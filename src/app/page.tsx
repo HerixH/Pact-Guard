@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { Mark } from "@/components/mark";
 import { MaterialCard } from "@/components/material-card";
@@ -8,9 +7,9 @@ import { flow, products } from "@/lib/content";
 export default function HomePage() {
   return (
     <main>
-      <section className="mx-auto flex max-w-5xl flex-col items-center px-4 pt-6 text-center sm:px-5 md:pt-12">
-        <Image src="/brand/hero-mark.png" alt="" width={720} height={720} priority className="h-44 w-44 object-contain sm:h-64 sm:w-64" />
-        <h1 className="w-full font-display text-[clamp(2.15rem,11vw,6rem)] uppercase leading-[0.88] text-white">PactGuard</h1>
+      <section className="mx-auto flex max-w-5xl flex-col items-center px-4 pt-10 text-center sm:px-5 md:pt-16">
+        <Mark className="h-28 w-28 sm:h-36 sm:w-36" />
+        <h1 className="mt-4 w-full font-display text-[clamp(2.15rem,11vw,6rem)] uppercase leading-[0.88] text-white">PactGuard</h1>
         <p className="mt-6 max-w-3xl text-xl font-semibold leading-tight text-white sm:text-3xl md:text-4xl">
           The trust infrastructure for digital commerce.
         </p>
@@ -44,7 +43,7 @@ export default function HomePage() {
           <p className="mt-1 text-lg font-semibold text-white">Stablecoins stay locked</p>
           <div className="py-8">
             <IconBadge>
-              <Mark className="h-12 w-12" />
+              <Mark className="h-10 w-10" />
             </IconBadge>
             <p className="mt-4 text-center text-sm text-zinc-300">
               Testnet USDC sits in the contract until the client releases a milestone.

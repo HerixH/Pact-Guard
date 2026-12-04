@@ -8,7 +8,7 @@ export function Footer() {
       <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-2 lg:grid-cols-4">
         <div>
           <Link href="/" className="inline-flex items-center">
-            <Logo className="h-10 w-auto" />
+            <Logo className="h-9 w-auto" />
           </Link>
           <p className="mt-4 max-w-sm text-sm leading-6 text-zinc-400">
             AI-powered programmable escrow for trusted digital commerce. The review is advisory. Only the client releases funds.
