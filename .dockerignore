@@ -6,6 +6,7 @@ node_modules
 prisma/*.db
 prisma/*.db-journal
 .tools
-contracts/out
-contracts/cache
-contracts/broadcast
+contracts
+pactguard-linked-pact-kit
+public/brand/hero-mark.png
+*.md
