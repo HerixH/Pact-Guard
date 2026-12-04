@@ -40,24 +40,24 @@ export async function POST(request: Request) {
     const receipt = await serverClient().getTransactionReceipt({ hash: body.txHash });
     if (receipt.status !== "success") throw new Error("The payment transaction did not succeed");
     const token = usdcAddress().toLowerCase();
-    let transfer: { from: string; to: string; value: bigint } | null = null;
+    const signer = receipt.from.toLowerCase();
+    const transfers: { from: string; to: string; value: bigint }[] = [];
     for (const log of receipt.logs) {
       if (log.address.toLowerCase() !== token) continue;
       try {
         const decoded = decodeEventLog({ abi: erc20Abi, data: log.data, topics: log.topics });
         if (decoded.eventName !== "Transfer") continue;
-        transfer = {
+        transfers.push({
           from: getAddress(decoded.args.from).toLowerCase(),
           to: getAddress(decoded.args.to).toLowerCase(),
           value: decoded.args.value,
-        };
-        break;
+        });
       } catch {
         continue;
       }
     }
+    const transfer = transfers.find((item) => item.from === signer && item.value > 0n) ?? transfers.find((item) => item.from !== item.to && item.value > 0n);
     if (!transfer) throw new Error("That transaction did not transfer testnet USDC");
-    if (transfer.from !== receipt.from.toLowerCase()) throw new Error("The payment must come from the wallet that sent the transaction");
     if (transfer.from === transfer.to) throw new Error("Choose a different recipient");
     if (transfer.value <= 0n) throw new Error("The transfer amount must be greater than zero");
 
