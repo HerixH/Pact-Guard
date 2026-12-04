@@ -12,29 +12,29 @@ html {
 body {
   min-height: 100vh;
   overflow-x: clip;
-  background: #070807;
+  background: #0b0d0a;
   color: #f4f4f5;
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
 }
 
 .dotfield {
-  background-image: radial-gradient(rgba(200, 255, 58, 0.14) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(198, 240, 0, 0.14) 1px, transparent 1px);
   background-size: 18px 18px;
 }
 
 .glow {
   background:
-    radial-gradient(ellipse 42% 32% at 12% 8%, rgba(200, 255, 58, 0.16), transparent 68%),
-    radial-gradient(ellipse 28% 22% at 88% 0%, rgba(200, 255, 58, 0.08), transparent 70%);
+    radial-gradient(ellipse 42% 32% at 12% 8%, rgba(198, 240, 0, 0.16), transparent 68%),
+    radial-gradient(ellipse 28% 22% at 88% 0%, rgba(63, 156, 132, 0.14), transparent 70%);
 }
 
 .vignette {
-  background: radial-gradient(ellipse at center, transparent 0%, rgba(7, 8, 7, 0.28) 62%, #070807 100%);
+  background: radial-gradient(ellipse at center, transparent 0%, rgba(11, 13, 10, 0.28) 62%, #0b0d0a 100%);
 }
 
 ::selection {
-  background: #c8ff3a;
+  background: #c6f000;
   color: #111308;
 }
 

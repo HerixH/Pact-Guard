@@ -1,4 +1,6 @@
+import Image from "next/image";
 import Link from "next/link";
+import { Mark } from "@/components/mark";
 import { MaterialCard } from "@/components/material-card";
 import { IconBadge } from "@/components/ui";
 import { flow, products } from "@/lib/content";
@@ -6,7 +8,8 @@ import { flow, products } from "@/lib/content";
 export default function HomePage() {
   return (
     <main>
-      <section className="mx-auto flex max-w-5xl flex-col items-center px-4 pt-10 text-center sm:px-5 md:pt-20">
+      <section className="mx-auto flex max-w-5xl flex-col items-center px-4 pt-6 text-center sm:px-5 md:pt-12">
+        <Image src="/brand/hero-mark.png" alt="" width={720} height={720} priority className="h-44 w-44 object-contain sm:h-64 sm:w-64" />
         <h1 className="w-full font-display text-[clamp(2.15rem,11vw,6rem)] uppercase leading-[0.88] text-white">PactGuard</h1>
         <p className="mt-6 max-w-3xl text-xl font-semibold leading-tight text-white sm:text-3xl md:text-4xl">
           The trust infrastructure for digital commerce.
@@ -16,10 +19,10 @@ export default function HomePage() {
           with blockchain-based escrow and settlement.
         </p>
         <div className="mt-8 flex w-full max-w-md flex-col gap-3 sm:max-w-none sm:flex-row sm:justify-center">
-          <Link href="/app/new" className="rounded-xl bg-[#c8ff3a] px-6 py-3.5 text-center text-sm font-semibold text-black">
+          <Link href="/app/new" className="rounded-xl bg-[#c6f000] px-6 py-3.5 text-center text-sm font-semibold text-black">
             Start a pact
           </Link>
-          <Link href="/app" className="rounded-xl border border-[#c8ff3a]/50 px-6 py-3.5 text-center text-sm font-semibold text-[#c8ff3a]">
+          <Link href="/app" className="rounded-xl border border-[#c6f000]/50 px-6 py-3.5 text-center text-sm font-semibold text-[#c6f000]">
             Open escrow
           </Link>
         </div>
@@ -41,13 +44,13 @@ export default function HomePage() {
           <p className="mt-1 text-lg font-semibold text-white">Stablecoins stay locked</p>
           <div className="py-8">
             <IconBadge>
-              <ShieldIcon />
+              <Mark className="h-12 w-12" />
             </IconBadge>
             <p className="mt-4 text-center text-sm text-zinc-300">
               Testnet USDC sits in the contract until the client releases a milestone.
             </p>
           </div>
-          <Link href="/app" className="mt-auto flex w-full items-center justify-center rounded-xl bg-[#c8ff3a] px-4 py-3 text-sm font-semibold text-black">
+          <Link href="/app" className="mt-auto flex w-full items-center justify-center rounded-xl bg-[#c6f000] px-4 py-3 text-sm font-semibold text-black">
             Open escrow
           </Link>
         </MaterialCard>
@@ -68,7 +71,7 @@ export default function HomePage() {
         <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {flow.map((item) => (
             <MaterialCard key={item.step}>
-              <p className="text-xs font-semibold text-[#c8ff3a]">{item.step}</p>
+              <p className="text-xs font-semibold text-[#c6f000]">{item.step}</p>
               <p className="mt-3 text-base font-semibold text-white">{item.title}</p>
               <p className="mt-2 text-sm leading-5 text-zinc-400">{item.detail}</p>
             </MaterialCard>
@@ -86,7 +89,7 @@ export default function HomePage() {
             <MaterialCard key={product.name} highlight={product.available}>
               <div className="flex items-start justify-between gap-3">
                 <p className="text-lg font-semibold text-white">{product.name}</p>
-                <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide ${product.available ? "bg-[#c8ff3a] text-black" : "bg-white/10 text-zinc-300"}`}>
+                <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide ${product.available ? "bg-[#c6f000] text-black" : "bg-white/10 text-zinc-300"}`}>
                   {product.available ? "Available" : "Coming"}
                 </span>
               </div>
@@ -104,15 +107,6 @@ function DocumentIcon() {
     <svg viewBox="0 0 24 24" className="h-9 w-9" fill="none" stroke="currentColor" strokeWidth="1.6">
       <path d="M7 3.5h7l4 4V20a1.5 1.5 0 0 1-1.5 1.5h-9.5A1.5 1.5 0 0 1 5.5 20V5A1.5 1.5 0 0 1 7 3.5Z" />
       <path d="M14 3.8V8h4.2M8.5 12h7M8.5 15.5h7" />
-    </svg>
-  );
-}
-
-function ShieldIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-9 w-9" fill="none" stroke="currentColor" strokeWidth="1.6">
-      <path d="M12 3 19 5.5v6.2c0 4.2-2.8 7.2-7 8.8-4.2-1.6-7-4.6-7-8.8V5.5L12 3Z" />
-      <path d="m9 12 2 2 4-4.5" />
     </svg>
   );
 }

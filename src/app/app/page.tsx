@@ -143,7 +143,7 @@ export default function AppHomePage() {
             {shortAddress(address)} · {balance.data !== undefined ? `${formatUsdc(balance.data)} USDC` : "Reading USDC balance"} · Base Sepolia
           </p>
         </div>
-        <Link href="/app/new" className="rounded-xl bg-[#c8ff3a] px-4 py-3 text-center text-sm font-semibold text-black sm:shrink-0">
+        <Link href="/app/new" className="rounded-xl bg-[#c6f000] px-4 py-3 text-center text-sm font-semibold text-black sm:shrink-0">
           New pact
         </Link>
       </div>
@@ -165,7 +165,7 @@ export default function AppHomePage() {
               <p className="mt-1 text-sm text-zinc-400">Milestones released to this wallet</p>
             </div>
             <div>
-              <p className="break-all font-display text-3xl text-[#c8ff3a] sm:text-4xl">{formatUsdc(releasedVolume.data ?? 0n)}</p>
+              <p className="break-all font-display text-3xl text-[#c6f000] sm:text-4xl">{formatUsdc(releasedVolume.data ?? 0n)}</p>
               <p className="mt-1 text-sm text-zinc-400">USDC volume released to this wallet</p>
             </div>
           </div>
@@ -211,7 +211,7 @@ export default function AppHomePage() {
             : 0n;
           return (
             <Link key={id.toString()} href={`/app/pacts/${id.toString()}`}>
-              <MaterialCard className="transition hover:border-[#c8ff3a]/40">
+              <MaterialCard className="transition hover:border-[#c6f000]/40">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <p className="text-xs uppercase tracking-[0.16em] text-zinc-500">{role}</p>
@@ -220,12 +220,12 @@ export default function AppHomePage() {
                       <p className="mt-1 text-sm text-zinc-400">
                         {role === "Client" ? "Freelancer" : "Client"} {counterparty}
                         {partyOpen(row?.statuses, role === "Client" ? "freelancer" : "client") ? (
-                          <span className="ml-2 rounded-full bg-[#c8ff3a]/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#c8ff3a]">Open</span>
+                          <span className="ml-2 rounded-full bg-[#c6f000]/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#c6f000]">Open</span>
                         ) : null}
                       </p>
                     ) : null}
                   </div>
-                  <p className="text-sm text-[#c8ff3a]">{formatUsdc(locked)} USDC locked</p>
+                  <p className="text-sm text-[#c6f000]">{formatUsdc(locked)} USDC locked</p>
                 </div>
                 <div className="mt-4 flex flex-wrap gap-2">
                   {row?.statuses.map((status, milestoneIndex) => (
@@ -234,7 +234,7 @@ export default function AppHomePage() {
                     </span>
                   ))}
                 </div>
-                {next || waiting ? <p className="mt-4 text-sm text-[#c8ff3a]">{next || waiting}</p> : null}
+                {next || waiting ? <p className="mt-4 text-sm text-[#c6f000]">{next || waiting}</p> : null}
               </MaterialCard>
             </Link>
           );

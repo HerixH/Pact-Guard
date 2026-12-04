@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Mark } from "@/components/mark";
+import { Logo } from "@/components/mark";
 import { WalletButton } from "@/components/wallet-button";
 
 const links = [
@@ -15,11 +15,10 @@ export function Header() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/5 bg-[#070807]/85 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-white/5 bg-[#0b0d0a]/85 backdrop-blur-md">
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-5">
-        <Link href="/" className="flex min-w-0 items-center gap-2.5 text-white" onClick={() => setOpen(false)}>
-          <Mark className="h-11 w-11 shrink-0 sm:h-14 sm:w-14" />
-          <span className="truncate font-display text-xl uppercase leading-none tracking-wide sm:text-2xl">PactGuard</span>
+        <Link href="/" className="flex min-w-0 items-center" onClick={() => setOpen(false)}>
+          <Logo className="h-8 w-auto sm:h-11" />
         </Link>
         <nav className="hidden items-center gap-8 text-base font-medium text-zinc-300 md:flex">
           {links.map((link) =>
@@ -37,7 +36,7 @@ export function Header() {
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <Link
             href="/app/new"
-            className="hidden rounded-xl border border-[#c8ff3a]/50 px-5 py-3 text-base font-semibold text-[#c8ff3a] md:inline-flex"
+            className="hidden rounded-xl border border-[#c6f000]/50 px-5 py-3 text-base font-semibold text-[#c6f000] md:inline-flex"
           >
             New pact
           </Link>
@@ -67,7 +66,7 @@ export function Header() {
           ))}
           <Link
             href="/app/new"
-            className="rounded-xl border border-[#c8ff3a]/50 px-3 py-3 text-center text-base font-semibold text-[#c8ff3a]"
+            className="rounded-xl border border-[#c6f000]/50 px-3 py-3 text-center text-base font-semibold text-[#c6f000]"
             onClick={() => setOpen(false)}
           >
             New pact

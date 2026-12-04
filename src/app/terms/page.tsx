@@ -41,7 +41,7 @@ export default function TermsPage() {
         <p>
           You keep responsibility for the text, evidence, and addresses you submit. Do not put secrets, credentials, or another person’s
           private information into a pact. Agreement text may be stored by this deployment and, when AI is enabled, sent to the model
-          provider. Hashes of the terms and evidence are written on-chain. See the <Link className="text-[#c8ff3a] hover:underline" href="/privacy">privacy notice</Link>.
+          provider. Hashes of the terms and evidence are written on-chain. See the <Link className="text-[#c6f000] hover:underline" href="/privacy">privacy notice</Link>.
         </p>
       </InfoSection>
       <InfoSection title="Acceptable use">

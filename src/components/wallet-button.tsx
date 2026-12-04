@@ -26,7 +26,7 @@ export function WalletButton({ className = "", label = "Connect wallet" }: { cla
               else if (wrongNetwork) openChainModal();
               else openAccountModal();
             }}
-            className={`inline-flex items-center justify-center rounded-xl bg-[#c8ff3a] px-3 py-2 text-sm font-semibold text-black hover:bg-[#e4ff86] sm:px-4 sm:py-2.5 sm:text-base ${wide ? "w-full" : ""} ${named ? "gap-3" : ""}`}
+            className={`inline-flex items-center justify-center rounded-xl bg-[#c6f000] px-3 py-2 text-sm font-semibold text-black hover:bg-[#e4ff5e] sm:px-4 sm:py-2.5 sm:text-base ${wide ? "w-full" : ""} ${named ? "gap-3" : ""}`}
           >
             {!connected ? (
               <>

@@ -1,8 +1,8 @@
 import type { ButtonHTMLAttributes, ReactNode, TextareaHTMLAttributes, InputHTMLAttributes } from "react";
 
 const variants = {
-  primary: "bg-[#c8ff3a] text-black hover:bg-[#e4ff86]",
-  lime: "bg-[#c8ff3a] text-black hover:bg-[#e4ff86]",
+  primary: "bg-[#c6f000] text-black hover:bg-[#e4ff5e]",
+  lime: "bg-[#c6f000] text-black hover:bg-[#e4ff5e]",
   ghost: "border border-white/15 bg-white/5 text-white hover:bg-white/10",
   danger: "border border-orange-300/30 bg-orange-400/10 text-orange-100 hover:bg-orange-400/20",
 };
@@ -30,7 +30,7 @@ export function Field({
       <span className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-400">{label}</span>
       <input
         {...props}
-        className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-[#c8ff3a]/70"
+        className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-[#c6f000]/70"
       />
       {hint ? <span className="mt-2 block text-xs text-zinc-500">{hint}</span> : null}
     </label>
@@ -46,7 +46,7 @@ export function TextArea({
       <span className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-400">{label}</span>
       <textarea
         {...props}
-        className="min-h-32 w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-[#c8ff3a]/70"
+        className="min-h-32 w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-[#c6f000]/70"
       />
     </label>
   );
@@ -54,7 +54,7 @@ export function TextArea({
 
 export function IconBadge({ children }: { children: ReactNode }) {
   return (
-    <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full border border-[#c8ff3a]/50 bg-black/40 text-[#c8ff3a]">
+    <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full border border-[#c6f000]/50 bg-black/40 text-[#c6f000]">
       {children}
     </div>
   );

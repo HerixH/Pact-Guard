@@ -348,8 +348,8 @@ export default function NewPactPage() {
             index ===
             (!description.trim() || !budget.trim() ? 0 : !title.trim() || milestones.some((item) => !item.title.trim() || !item.criteria.trim() || !item.amount.trim()) ? 1 : 2);
           return (
-            <li key={step} className={`rounded-xl border px-4 py-3 ${active ? "border-[#c8ff3a] bg-[#141816]" : "border-white/10 bg-[#141816]"}`}>
-              <p className="text-xs font-semibold text-[#c8ff3a]">{String(index + 1).padStart(2, "0")}</p>
+            <li key={step} className={`rounded-xl border px-4 py-3 ${active ? "border-[#c6f000] bg-[#141816]" : "border-white/10 bg-[#141816]"}`}>
+              <p className="text-xs font-semibold text-[#c6f000]">{String(index + 1).padStart(2, "0")}</p>
               <p className="mt-1 text-sm font-semibold text-white">{step}</p>
             </li>
           );
@@ -446,7 +446,7 @@ export default function NewPactPage() {
             Add milestone
           </Button>
           <p className="text-sm text-zinc-300">
-            Locked total: <span className="font-semibold text-[#c8ff3a]">{total === null ? "Check the amounts" : `${formatUsdc(total)} USDC`}</span>
+            Locked total: <span className="font-semibold text-[#c6f000]">{total === null ? "Check the amounts" : `${formatUsdc(total)} USDC`}</span>
             {budgetTotal !== null && total !== null ? (
               <span className={budgetTotal === total ? "text-zinc-400" : "text-orange-200"}>
                 {" "}
@@ -458,8 +458,8 @@ export default function NewPactPage() {
             Review lock
           </Button>
           {reviewing && total !== null ? (
-            <div className="rounded-2xl border border-[#c8ff3a]/50 bg-black/40 p-4">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#c8ff3a]">Ready to lock</p>
+            <div className="rounded-2xl border border-[#c6f000]/50 bg-black/40 p-4">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#c6f000]">Ready to lock</p>
               <p className="mt-2 text-lg font-semibold text-white">{title.trim()}</p>
               {summary.trim() ? <p className="mt-1 text-sm leading-6 text-zinc-400">{summary.trim()}</p> : null}
               <p className="mt-3 text-sm text-zinc-300">
@@ -476,7 +476,7 @@ export default function NewPactPage() {
                     <span className="text-white">
                       {index + 1}. {milestone.title.trim()}
                     </span>
-                    <span className="shrink-0 text-[#c8ff3a]">{milestone.amount} USDC</span>
+                    <span className="shrink-0 text-[#c6f000]">{milestone.amount} USDC</span>
                   </li>
                 ))}
               </ul>
@@ -533,10 +533,10 @@ export default function NewPactPage() {
           Base Sepolia ETH pays gas. Circle&apos;s faucet provides test USDC at {token}.
         </p>
         <div className="mt-4 flex flex-wrap gap-3 text-sm">
-          <a className="text-[#c8ff3a] underline-offset-4 hover:underline" href={FAUCETS.eth} target="_blank" rel="noreferrer">
+          <a className="text-[#c6f000] underline-offset-4 hover:underline" href={FAUCETS.eth} target="_blank" rel="noreferrer">
             Base Sepolia faucet
           </a>
-          <a className="text-[#c8ff3a] underline-offset-4 hover:underline" href={FAUCETS.usdc} target="_blank" rel="noreferrer">
+          <a className="text-[#c6f000] underline-offset-4 hover:underline" href={FAUCETS.usdc} target="_blank" rel="noreferrer">
             Circle USDC faucet
           </a>
         </div>
@@ -576,7 +576,7 @@ function FreelancerSeat({
     <div className="rounded-2xl border border-white/10 bg-black/30 p-4">
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-400">Freelancer</p>
-        <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide ${open ? "bg-[#c8ff3a]/15 text-[#c8ff3a]" : "bg-white/10 text-zinc-300"}`}>
+        <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide ${open ? "bg-[#c6f000]/15 text-[#c6f000]" : "bg-white/10 text-zinc-300"}`}>
           {open ? "Open" : "Chosen"}
         </span>
       </div>
@@ -594,7 +594,7 @@ function FreelancerSeat({
               <button
                 key={person.wallet}
                 type="button"
-                className={`rounded-full px-3 py-1.5 text-sm ${selected ? "bg-[#c8ff3a] text-black" : "bg-white/10 text-white hover:bg-white/15"}`}
+                className={`rounded-full px-3 py-1.5 text-sm ${selected ? "bg-[#c6f000] text-black" : "bg-white/10 text-white hover:bg-white/15"}`}
                 onClick={() => onChoose(person)}
               >
                 {person.name || shortAddress(person.wallet)}

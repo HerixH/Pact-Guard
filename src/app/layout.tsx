@@ -25,14 +25,14 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#070807",
+  themeColor: "#0b0d0a",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
       <body className={`${display.variable} ${sans.variable} font-sans antialiased`}>
-        <div className="pointer-events-none fixed inset-0 -z-10 bg-[#070807]" />
+        <div className="pointer-events-none fixed inset-0 -z-10 bg-[#0b0d0a]" />
         <div className="glow pointer-events-none fixed inset-0 -z-10" />
         <div className="dotfield pointer-events-none fixed inset-0 -z-10" />
         <div className="vignette pointer-events-none fixed inset-0 -z-10" />

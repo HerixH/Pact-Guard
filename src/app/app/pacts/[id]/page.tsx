@@ -52,7 +52,7 @@ type StoredPact = {
 };
 
 const verdictTone: Record<string, string> = {
-  pass: "text-[#c8ff3a]",
+  pass: "text-[#c6f000]",
   gaps: "text-amber-200",
   fail: "text-red-300",
 };
@@ -239,7 +239,7 @@ export default function PactPage() {
         Back to agreements
       </Link>
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#c8ff3a]">Pact #{id}</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#c6f000]">Pact #{id}</p>
         <button
           type="button"
           className="text-sm text-zinc-300 hover:text-white"
@@ -256,7 +256,7 @@ export default function PactPage() {
       <h1 className="mt-2 break-words text-3xl font-semibold text-white sm:text-4xl">{record?.title || "Untitled pact"}</h1>
       <p className="mt-3 text-sm leading-6 text-zinc-400">{record?.summary || "Agreement text has not been saved for this pact."}</p>
       {chain && address ? (
-        <p className="mt-3 text-sm font-semibold text-[#c8ff3a]">
+        <p className="mt-3 text-sm font-semibold text-[#c6f000]">
           {isClient ? "You are the client. You release or refund." : isFreelancer ? "You are the freelancer. You submit evidence." : "You can read this pact. Only the parties can act."}
         </p>
       ) : null}
@@ -293,14 +293,14 @@ export default function PactPage() {
                 <span className="text-zinc-500">Client</span>
                 <br />
                 {partyLine(record?.clientName, chain.client)}
-                {partyOpen(chain.statuses, "client") ? <span className="ml-2 rounded-full bg-[#c8ff3a]/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#c8ff3a]">Open</span> : null}
+                {partyOpen(chain.statuses, "client") ? <span className="ml-2 rounded-full bg-[#c6f000]/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#c6f000]">Open</span> : null}
                 {record?.clientEmail ? <><br />{record.clientEmail}</> : null}
               </p>
               <p>
                 <span className="text-zinc-500">Freelancer</span>
                 <br />
                 {partyLine(record?.freelancerName, chain.freelancer)}
-                {partyOpen(chain.statuses, "freelancer") ? <span className="ml-2 rounded-full bg-[#c8ff3a]/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#c8ff3a]">Open</span> : null}
+                {partyOpen(chain.statuses, "freelancer") ? <span className="ml-2 rounded-full bg-[#c6f000]/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#c6f000]">Open</span> : null}
                 {record?.freelancerEmail ? <><br />{record.freelancerEmail}</> : null}
               </p>
               <p>
@@ -327,7 +327,7 @@ export default function PactPage() {
                   <p className="mt-1 text-xl font-semibold">{stored?.title || `Milestone ${index + 1}`}</p>
                 </div>
                 <div className="text-right">
-                  <p className="text-sm text-[#c8ff3a]">{formatUsdc(amount)} USDC</p>
+                  <p className="text-sm text-[#c6f000]">{formatUsdc(amount)} USDC</p>
                   <p className="mt-1 text-xs uppercase tracking-wide text-zinc-400">{MILESTONE_STATUS[status] ?? "Unknown"}</p>
                 </div>
               </div>
@@ -354,7 +354,7 @@ export default function PactPage() {
                   <ul className="mt-3 grid gap-2">
                     {reviewData.checklist?.map((item) => (
                       <li key={item.item} className="text-sm text-zinc-400">
-                        <span className={item.met ? "text-[#c8ff3a]" : "text-orange-200"}>{item.met ? "Met" : "Gap"}</span>
+                        <span className={item.met ? "text-[#c6f000]" : "text-orange-200"}>{item.met ? "Met" : "Gap"}</span>
                         {" · "}
                         {item.item}
                         {item.note ? ` — ${item.note}` : ""}
@@ -386,8 +386,8 @@ export default function PactPage() {
               ) : null}
 
               {isClient && status === 2 && pending?.index !== index ? (
-                <div className="mt-4 rounded-2xl border border-[#c8ff3a]/50 bg-black/40 p-4">
-                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#c8ff3a]">PactGuard</p>
+                <div className="mt-4 rounded-2xl border border-[#c6f000]/50 bg-black/40 p-4">
+                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#c6f000]">PactGuard</p>
                   <p className="mt-2 text-lg font-semibold text-white">{reviewData?.question || "Was this delivered?"}</p>
                   <p className="mt-2 text-sm leading-6 text-zinc-400">
                     Agree and your wallet releases {formatUsdc(amount)} USDC to {partyLine(record?.freelancerName, chain.freelancer)}. Decline and the funds stay locked.
@@ -482,8 +482,8 @@ function ActionReview({
   }[action];
 
   return (
-    <div className={`mt-4 rounded-2xl border bg-black/40 p-4 ${action === "dispute" ? "border-orange-300/40" : "border-[#c8ff3a]/50"}`}>
-      <p className={`text-xs font-semibold uppercase tracking-[0.16em] ${action === "dispute" ? "text-orange-200" : "text-[#c8ff3a]"}`}>{copy.label}</p>
+    <div className={`mt-4 rounded-2xl border bg-black/40 p-4 ${action === "dispute" ? "border-orange-300/40" : "border-[#c6f000]/50"}`}>
+      <p className={`text-xs font-semibold uppercase tracking-[0.16em] ${action === "dispute" ? "text-orange-200" : "text-[#c6f000]"}`}>{copy.label}</p>
       <p className="mt-2 text-sm leading-6 text-zinc-300">{copy.body}</p>
       {action === "submit" && evidenceText ? (
         <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-zinc-200">{evidenceText}</p>
