@@ -164,16 +164,32 @@ export default function PactPage() {
         args: [BigInt(id), BigInt(index)],
       });
       await publicClient.waitForTransactionReceipt({ hash: tx });
-      if (action === "release") {
+      let mailed = false;
+      if (action === "release" || action === "refund") {
         try {
-          await postJson(`/api/pacts/${id}/notice`, { kind: "released", index, txHash: tx });
+          const result = await postJson<{ mailed?: boolean }>(`/api/pacts/${id}/notice`, {
+            kind: action === "release" ? "released" : "refunded",
+            index,
+            txHash: tx,
+          });
+          mailed = Boolean(result.mailed);
         } catch {
           // The payment already moved. A missing email does not undo it.
         }
       }
       await afterChain();
       setPending(null);
-      setNotice(action === "release" ? "Payment released. Reputation counters were updated." : action === "refund" ? "Milestone refunded." : "Milestone disputed and frozen.");
+      setNotice(
+        action === "release"
+          ? mailed
+            ? "Payment released. You and the freelancer were emailed."
+            : "Payment released. Reputation counters were updated."
+          : action === "refund"
+            ? mailed
+              ? "Milestone refunded. You and the freelancer were emailed."
+              : "Milestone refunded."
+            : "Milestone disputed and frozen.",
+      );
     } catch (error) {
       setNotice(errorText(error));
     } finally {

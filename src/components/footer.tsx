@@ -4,7 +4,7 @@ import { FAUCETS } from "@/lib/config";
 
 export function Footer() {
   return (
-    <footer className="mt-auto border-t border-white/10">
+    <footer className="mt-auto hidden border-t border-white/10 md:block">
       <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-2 lg:grid-cols-4">
         <div>
           <Link href="/" className="inline-flex items-center">
@@ -35,6 +35,36 @@ export function Footer() {
             <li>
               <Link className="text-zinc-300 hover:text-white" href="/app/new">
                 New pact
+              </Link>
+            </li>
+            <li>
+              <Link className="text-zinc-300 hover:text-white" href="/pay">
+                Pay
+              </Link>
+            </li>
+            <li>
+              <Link className="text-zinc-300 hover:text-white" href="/verify">
+                Verify
+              </Link>
+            </li>
+            <li>
+              <Link className="text-zinc-300 hover:text-white" href="/risk">
+                Risk
+              </Link>
+            </li>
+            <li>
+              <Link className="text-zinc-300 hover:text-white" href="/reputation">
+                Reputation
+              </Link>
+            </li>
+            <li>
+              <Link className="text-zinc-300 hover:text-white" href="/api">
+                API
+              </Link>
+            </li>
+            <li>
+              <Link className="text-zinc-300 hover:text-white" href="/api/docs">
+                API docs
               </Link>
             </li>
           </ul>

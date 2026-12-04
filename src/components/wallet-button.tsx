@@ -34,7 +34,10 @@ export function WalletButton({ className = "", label = "Connect wallet" }: { cla
                 <span className="hidden sm:inline">{label}</span>
               </>
             ) : wrongNetwork ? (
-              "Base Sepolia"
+              <>
+                <span className="sm:hidden">Connect</span>
+                <span className="hidden sm:inline">{label}</span>
+              </>
             ) : named ? (
               <span className="min-w-0 text-left leading-tight">
                 <span className="block truncate">{profile?.name}</span>

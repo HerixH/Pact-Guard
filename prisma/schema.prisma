@@ -50,3 +50,31 @@ model UsedSignature {
   signature String   @id
   createdAt DateTime @default(now())
 }
+
+model PaymentRecord {
+  id        Int      @id @default(autoincrement())
+  sender    String
+  recipient String
+  amount    String
+  note      String   @default("")
+  txHash    String   @unique
+  createdAt DateTime @default(now())
+}
+
+model VerificationRecord {
+  id        Int      @id @default(autoincrement())
+  wallet    String
+  title     String   @default("")
+  criteria  String
+  evidence  String
+  review    String
+  createdAt DateTime @default(now())
+}
+
+model RiskRecord {
+  id        Int      @id @default(autoincrement())
+  wallet    String
+  subject   String
+  report    String
+  createdAt DateTime @default(now())
+}

@@ -1,0 +1,88 @@
+import { getAddress, isAddress, type Address } from "viem";
+import { pactEscrowAbi } from "@/lib/abi";
+import { serverClient } from "@/lib/chain";
+import { serverEscrowAddress } from "@/lib/config-server";
+import { asChainPact } from "@/lib/pact-view";
+import { prisma } from "@/lib/prisma";
+
+export type ReputationCard = {
+  wallet: string;
+  name: string;
+  onChain: null | {
+    releasedCount: string;
+    releasedVolume: string;
+    pactCount: number;
+    truncated: boolean;
+    asClient: number;
+    asFreelancer: number;
+    funded: number;
+    submitted: number;
+    released: number;
+    refunded: number;
+    disputed: number;
+  };
+  saved: { asClient: number; asFreelancer: number };
+};
+
+export async function reputationFor(wallet: string): Promise<ReputationCard | null> {
+  if (!isAddress(wallet)) return null;
+  const address = getAddress(wallet);
+  const key = address.toLowerCase();
+  const [profile, savedPacts, onChain] = await Promise.all([
+    prisma.profile.findUnique({ where: { wallet: key } }),
+    prisma.pactRecord.findMany({ where: { OR: [{ client: key }, { freelancer: key }] } }),
+    readChain(address),
+  ]);
+  return {
+    wallet: key,
+    name: profile?.name ?? "",
+    onChain,
+    saved: {
+      asClient: savedPacts.filter((pact) => pact.client === key).length,
+      asFreelancer: savedPacts.filter((pact) => pact.freelancer === key).length,
+    },
+  };
+}
+
+async function readChain(address: Address): Promise<ReputationCard["onChain"]> {
+  let escrow: Address;
+  try {
+    escrow = serverEscrowAddress();
+  } catch {
+    return null;
+  }
+  const client = serverClient();
+  const [releasedCount, releasedVolume, ids] = await Promise.all([
+    client.readContract({ address: escrow, abi: pactEscrowAbi, functionName: "releasedCount", args: [address] }),
+    client.readContract({ address: escrow, abi: pactEscrowAbi, functionName: "releasedVolume", args: [address] }),
+    client.readContract({ address: escrow, abi: pactEscrowAbi, functionName: "getPartyPacts", args: [address] }),
+  ]);
+  const limited = ids.slice(0, 40);
+  const rows = await Promise.all(
+    limited.map((id) =>
+      client.readContract({ address: escrow, abi: pactEscrowAbi, functionName: "getPact", args: [id] }),
+    ),
+  );
+  const counts = { asClient: 0, asFreelancer: 0, funded: 0, submitted: 0, released: 0, refunded: 0, disputed: 0 };
+  const key = address.toLowerCase();
+  for (const row of rows) {
+    const pact = asChainPact(row);
+    if (pact.client.toLowerCase() === key) counts.asClient += 1;
+    if (pact.freelancer.toLowerCase() === key) counts.asFreelancer += 1;
+    for (const status of pact.statuses) {
+      const code = Number(status);
+      if (code === 1) counts.funded += 1;
+      if (code === 2) counts.submitted += 1;
+      if (code === 3) counts.released += 1;
+      if (code === 4) counts.refunded += 1;
+      if (code === 5) counts.disputed += 1;
+    }
+  }
+  return {
+    releasedCount: releasedCount.toString(),
+    releasedVolume: releasedVolume.toString(),
+    pactCount: ids.length,
+    truncated: ids.length > limited.length,
+    ...counts,
+  };
+}

@@ -27,7 +27,22 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="mx-auto mt-10 grid max-w-5xl items-stretch gap-4 px-4 sm:px-5 md:mt-14 md:grid-cols-3">
+      <section className="mx-auto mt-10 max-w-6xl px-4 sm:px-5 md:mt-14">
+        <nav aria-label="Products" className="mb-6 flex flex-wrap justify-center gap-3">
+          {products.map((product) =>
+            "href" in product ? (
+              <Link
+                key={product.name}
+                href={product.href}
+                className="flex w-full min-h-36 flex-col items-center justify-center gap-3 rounded-2xl border border-white/10 bg-[#141816] px-4 py-6 text-center font-display text-5xl uppercase leading-none text-[#c6f000] sm:w-[calc(50%-0.375rem)] sm:min-h-44 sm:text-4xl lg:w-[calc((100%-1.5rem)/3)]"
+              >
+                <Mark className="h-16 w-16 sm:h-20 sm:w-20" />
+                {product.name.replace("PactGuard ", "")}
+              </Link>
+            ) : null,
+          )}
+        </nav>
+        <div className="grid items-stretch gap-3 lg:grid-cols-3">
         <MaterialCard>
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-500">Agreement</p>
           <p className="mt-1 text-lg font-semibold text-white">AI structures the deal</p>
@@ -63,6 +78,7 @@ export default function HomePage() {
             <p className="mt-4 text-center text-sm text-zinc-400">PactGuard asks if the work was delivered. Agreeing releases it from your wallet.</p>
           </div>
         </MaterialCard>
+        </div>
       </section>
 
       <section id="flow" className="mx-auto mt-14 max-w-6xl px-4 sm:px-5 md:mt-16">
@@ -81,20 +97,29 @@ export default function HomePage() {
       <section id="products" className="mx-auto mt-14 max-w-6xl px-4 pb-16 sm:px-5 md:mt-16 md:pb-20">
         <h2 className="font-display text-2xl uppercase tracking-wide text-white sm:text-3xl">Product ecosystem</h2>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-400">
-          The first product is freelancer escrow. The rest of the stack is on the roadmap.
+          Escrow, Pay, Verify, Risk, Reputation, and the API run on Base Sepolia.
         </p>
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {products.map((product) => (
-            <MaterialCard key={product.name} highlight={product.available}>
-              <div className="flex items-start justify-between gap-3">
-                <p className="text-lg font-semibold text-white">{product.name}</p>
-                <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide ${product.available ? "bg-[#c6f000] text-black" : "bg-white/10 text-zinc-300"}`}>
-                  {product.available ? "Available" : "Coming"}
-                </span>
-              </div>
-              <p className="mt-4 text-sm text-zinc-400">{product.detail}</p>
-            </MaterialCard>
-          ))}
+          {products.map((product) => {
+            const card = (
+              <MaterialCard key={product.name} highlight={product.available}>
+                <div className="flex items-start justify-between gap-3">
+                  <p className="text-lg font-semibold text-white">{product.name}</p>
+                  <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide ${product.available ? "bg-[#c6f000] text-black" : "bg-white/10 text-zinc-300"}`}>
+                    {product.available ? "Available" : "Coming"}
+                  </span>
+                </div>
+                <p className="mt-4 text-sm text-zinc-400">{product.detail}</p>
+              </MaterialCard>
+            );
+            return "href" in product ? (
+              <Link key={product.name} href={product.href} className="block h-full">
+                {card}
+              </Link>
+            ) : (
+              card
+            );
+          })}
         </div>
       </section>
     </main>

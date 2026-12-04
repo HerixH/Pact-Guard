@@ -33,10 +33,15 @@ export default function AboutPage() {
         </p>
         <p>A dispute only freezes that milestone. This version has no arbitrator and no admin key that can move funds.</p>
       </InfoSection>
-      <InfoSection title="What comes later">
+      <InfoSection title="Pay, Verify, Risk, and Reputation">
         <p>
-          Pay, Verify, Risk, Reputation, and the API are on the roadmap. They are not part of this release. Reputation in v0.1 is the
-          on-chain count and volume of milestones released to a wallet.
+          Pay sends testnet USDC from the connected wallet and stores a receipt. Verify checks a deliverable against criteria. Risk reads a
+          wallet or a transaction on Base Sepolia, including recent activity that is not a PactGuard pact. Reputation is a public card: the on-chain count and volume of milestones released to a
+          wallet, plus the pact counts around it. None of these move funds except Pay, and Pay only moves what the wallet signs.
+        </p>
+        <p>
+          The API is the same set of HTTP routes the app uses. Another product can read reputation, pacts, and receipts, and can write only with
+          the wallet signature of the party who is allowed to act.
         </p>
       </InfoSection>
     </InfoPage>

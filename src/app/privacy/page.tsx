@@ -19,15 +19,17 @@ export default function PrivacyPage() {
       <InfoSection title="What we store">
         <p>
           Agreement text is stored off-chain so the app can show it later. That includes the title, summary, milestone text, amounts, the
-          client and freelancer addresses, evidence you submit, and the AI review of that evidence. A signature is stored once so the same
-          signed request cannot be replayed.
+          client and freelancer addresses, evidence you submit, and the AI review of that evidence. Pay stores a receipt for a USDC
+          transfer: the wallets, the amount, your note, and the transaction hash. Verify stores the criteria, the evidence, and the review.
+          Risk stores the wallet or transaction you asked about and the reading that came back. A signature is stored once so the same signed
+          request cannot be replayed.
         </p>
         <p>This MVP keeps that record in a database controlled by the operator of this deployment.</p>
       </InfoSection>
       <InfoSection title="What is public">
         <p>
-          Creating, funding, submitting, releasing, refunding, and disputing a pact writes to Base Sepolia. Addresses, amounts, terms hashes,
-          and evidence hashes are public on that network. Anyone can read them.
+          Creating, funding, submitting, releasing, refunding, and disputing a pact writes to Base Sepolia. A Pay transfer does too.
+          Addresses, amounts, terms hashes, and evidence hashes are public on that network. Anyone can read them.
         </p>
       </InfoSection>
       <InfoSection title="Name and email">
@@ -37,9 +39,11 @@ export default function PrivacyPage() {
           the agreement text.
         </p>
         <p>
-          If the operator configures a mail provider, PactGuard emails the freelancer when they are named, the client when evidence is
-          submitted, and the freelancer when the client agrees or declines. The message carries the pact link. Connecting the assigned wallet
-          is still required to act. If no provider is configured, the name and email stay on the pact and no message is sent.
+          If the operator configures a mail provider, both parties are emailed when USDC is locked, released, refunded, or sent with Pay. The
+          freelancer is also emailed when they are named, the client when evidence is submitted, and the freelancer when the client declines.
+          The message carries the amount, the pact or Pay link, and the transaction when one exists. Addresses come from the profile, the pact,
+          or the emails entered for that payment. Connecting the assigned wallet is still required to act. If no provider is configured, the
+          name and email stay stored and no message is sent.
         </p>
       </InfoSection>
       <InfoSection title="AI provider">
@@ -47,6 +51,12 @@ export default function PrivacyPage() {
           If the operator has configured an AI key, the deal description and the evidence text are sent to that model provider so it can
           structure milestones or review a delivery. If no key is configured, those requests stay in the app and the automated review is
           unavailable.
+        </p>
+      </InfoSection>
+      <InfoSection title="API">
+        <p>
+          The same records are available over HTTP at the routes listed on the API page and in the developer docs. A read does not require a signature. Reputation responses
+          leave out email. Writes still require the wallet signature, or a confirmed transaction when money has already moved.
         </p>
       </InfoSection>
       <InfoSection title="Other services">

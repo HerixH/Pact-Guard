@@ -1,13 +1,14 @@
-import { createPublicClient, getAddress, http } from "viem";
+import { createPublicClient, getAddress } from "viem";
 import { baseSepolia } from "viem/chains";
 import { pactEscrowAbi } from "@/lib/abi";
 import { serverEscrowAddress } from "@/lib/config-server";
 import { asChainPact, type ChainPactView } from "@/lib/pact-view";
+import { baseSepoliaTransport } from "@/lib/rpc";
 
 export function serverClient() {
   return createPublicClient({
     chain: baseSepolia,
-    transport: http(process.env.NEXT_PUBLIC_BASE_SEPOLIA_RPC || baseSepolia.rpcUrls.default.http[0]),
+    transport: baseSepoliaTransport(),
   });
 }
 

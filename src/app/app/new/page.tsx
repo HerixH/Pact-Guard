@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { decodeEventLog, erc20Abi, getAddress, isAddress, type TransactionReceipt } from "viem";
 import { baseSepolia } from "viem/chains";
 import { useAccount, usePublicClient, useReadContract, useSignMessage, useSwitchChain, useWriteContract } from "wagmi";
+import { CardClose, CardOpen } from "@/components/card-close";
 import { MaterialCard } from "@/components/material-card";
 import { WalletButton } from "@/components/wallet-button";
 import { Button, Field, TextArea } from "@/components/ui";
@@ -69,6 +70,7 @@ export default function NewPactPage() {
   const [draftReady, setDraftReady] = useState(false);
   const [known, setKnown] = useState<KnownFreelancer[]>([]);
   const [enteringNew, setEnteringNew] = useState(false);
+  const [formOpen, setFormOpen] = useState(true);
 
   useEffect(() => {
     const raw = window.localStorage.getItem(draftKey);
@@ -368,7 +370,12 @@ export default function NewPactPage() {
         </p>
       )}
 
+      {formOpen ? (
+        <>
       <MaterialCard className="mt-8">
+        <div className="mb-4 flex justify-end">
+          <CardClose onClose={() => setFormOpen(false)} />
+        </div>
         <div className="grid gap-4">
           <TextArea
             label="What was agreed"
@@ -524,6 +531,10 @@ export default function NewPactPage() {
           </button>
         </div>
       </MaterialCard>
+        </>
+      ) : (
+        <CardOpen label="Open new pact" onOpen={() => setFormOpen(true)} />
+      )}
 
       {notice ? <p className="mt-4 text-sm leading-6 text-zinc-200">{notice}</p> : null}
 

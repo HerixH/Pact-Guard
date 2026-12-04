@@ -1,0 +1,143 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { getAddress, isAddress } from "viem";
+import { useAccount } from "wagmi";
+import { CardClose, CardOpen } from "@/components/card-close";
+import { MaterialCard } from "@/components/material-card";
+import { Button, Field } from "@/components/ui";
+import { errorText } from "@/lib/errors";
+import { shortAddress } from "@/lib/format";
+import type { ReputationCard } from "@/lib/reputation";
+import { formatUsdc } from "@/lib/usdc";
+
+export default function ReputationPage() {
+  const { address } = useAccount();
+  const [wallet, setWallet] = useState("");
+  const [card, setCard] = useState<ReputationCard | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [formOpen, setFormOpen] = useState(true);
+
+  useEffect(() => {
+    const query = new URLSearchParams(window.location.search).get("wallet") ?? "";
+    if (isAddress(query)) {
+      setWallet(query);
+      void load(query);
+    }
+  }, []);
+
+  async function load(value: string) {
+    if (!isAddress(value)) {
+      setNotice("Enter a wallet address.");
+      setCard(null);
+      return;
+    }
+    setBusy(true);
+    setNotice("");
+    try {
+      const response = await fetch(`/api/reputation?wallet=${getAddress(value)}`);
+      const data = (await response.json()) as { card?: ReputationCard | null; error?: string };
+      if (!response.ok) throw new Error(data.error || "Could not read reputation");
+      setCard(data.card ?? null);
+      const next = `${window.location.pathname}?wallet=${getAddress(value).toLowerCase()}`;
+      window.history.replaceState(null, "", next);
+    } catch (error) {
+      setCard(null);
+      setNotice(errorText(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function copyLink() {
+    if (!card) return;
+    const url = `${window.location.origin}/reputation?wallet=${card.wallet}`;
+    await navigator.clipboard.writeText(url);
+    setNotice("Link copied. Anyone with it can read this record.");
+  }
+
+  return (
+    <main className="mx-auto max-w-3xl px-4 pt-8 pb-16 sm:px-5">
+      <h1 className="font-display text-[clamp(2.5rem,10vw,4.5rem)] uppercase leading-none text-white">Reputation</h1>
+      <p className="mt-4 max-w-xl text-sm leading-6 text-zinc-400">
+        A public record for any wallet. Completed release volume is read from the escrow contract. This page does not show email addresses.
+      </p>
+
+      {formOpen ? (
+      <MaterialCard highlight className="mt-8">
+        <div className="mb-4 flex justify-end">
+          <CardClose onClose={() => setFormOpen(false)} />
+        </div>
+        <div className="grid gap-4">
+          <Field label="Wallet" value={wallet} placeholder="0x…" onChange={(event) => setWallet(event.target.value.trim())} />
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Button disabled={busy} onClick={() => void load(wallet)}>
+              {busy ? "Reading Base Sepolia…" : "Read reputation"}
+            </Button>
+            {address ? (
+              <Button
+                variant="ghost"
+                disabled={busy}
+                onClick={() => {
+                  setWallet(address);
+                  void load(address);
+                }}
+              >
+                Use connected wallet
+              </Button>
+            ) : null}
+          </div>
+        </div>
+      </MaterialCard>
+      ) : (
+        <CardOpen label="Open reputation" onOpen={() => setFormOpen(true)} />
+      )}
+
+      {notice ? <p className="mt-4 text-sm leading-6 text-zinc-300">{notice}</p> : null}
+
+      {card ? (
+        <MaterialCard className="mt-4">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#c6f000]">Portable record</p>
+          <p className="mt-2 text-lg font-semibold text-white">{card.name || shortAddress(card.wallet)}</p>
+          <p className="mt-1 break-all text-sm text-zinc-400">{card.wallet}</p>
+          {card.onChain ? (
+            <div className="mt-5 grid gap-6 sm:grid-cols-2">
+              <Stat label="Milestones released to this wallet" value={card.onChain.releasedCount} />
+              <Stat label="USDC volume released to this wallet" value={formatUsdc(BigInt(card.onChain.releasedVolume))} accent />
+              <Stat label="Pacts as client" value={card.onChain.asClient.toString()} />
+              <Stat label="Pacts as freelancer" value={card.onChain.asFreelancer.toString()} />
+              <Stat label="Funded milestones" value={card.onChain.funded.toString()} />
+              <Stat label="Awaiting release" value={card.onChain.submitted.toString()} />
+              <Stat label="Released milestones" value={card.onChain.released.toString()} />
+              <Stat label="Refunded milestones" value={card.onChain.refunded.toString()} />
+              <Stat label="Disputed milestones" value={card.onChain.disputed.toString()} />
+            </div>
+          ) : (
+            <p className="mt-4 text-sm leading-6 text-zinc-400">
+              On-chain counters appear after the escrow contract is configured for this deployment. Saved agreements in this app are still listed below.
+            </p>
+          )}
+          {card.onChain?.truncated ? (
+            <p className="mt-4 text-sm text-zinc-400">Milestone counts cover the first 40 pacts. The release counter covers every release.</p>
+          ) : null}
+          <p className="mt-4 text-sm text-zinc-400">
+            {`Saved in this app: ${card.saved.asClient} as client, ${card.saved.asFreelancer} as freelancer.`}
+          </p>
+          <Button className="mt-5" variant="ghost" onClick={() => void copyLink()}>
+            Copy portable link
+          </Button>
+        </MaterialCard>
+      ) : null}
+    </main>
+  );
+}
+
+function Stat({ label, value, accent = false }: { label: string; value: string; accent?: boolean }) {
+  return (
+    <div>
+      <p className={`break-all font-display text-3xl ${accent ? "text-[#c6f000]" : "text-white"}`}>{value}</p>
+      <p className="mt-1 text-sm text-zinc-400">{label}</p>
+    </div>
+  );
+}

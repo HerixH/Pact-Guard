@@ -3,6 +3,7 @@ import { Archivo_Black, Manrope } from "next/font/google";
 import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
 import { Providers } from "@/components/providers";
+import { TabBar } from "@/components/tab-bar";
 import "./globals.css";
 
 const display = Archivo_Black({
@@ -30,17 +31,25 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{if(localStorage.getItem("pactguard-theme")==="light"){document.documentElement.classList.add("light");var meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.setAttribute("content","#f6f7f2")}}catch(e){}})();`,
+          }}
+        />
+      </head>
       <body className={`${display.variable} ${sans.variable} font-sans antialiased`}>
         <div className="pointer-events-none fixed inset-0 -z-10 bg-[#0b0d0a]" />
         <div className="glow pointer-events-none fixed inset-0 -z-10" />
         <div className="dotfield pointer-events-none fixed inset-0 -z-10" />
         <div className="vignette pointer-events-none fixed inset-0 -z-10" />
         <Providers>
-          <div className="relative z-10 flex min-h-screen flex-col">
+          <div className="relative z-10 flex min-h-dvh flex-col pb-[calc(4.75rem+env(safe-area-inset-bottom))] md:min-h-screen md:pb-0">
             <Header />
             <div className="flex-1">{children}</div>
             <Footer />
+            <TabBar />
           </div>
         </Providers>
       </body>

@@ -1,0 +1,8 @@
+-- CreateTable
+CREATE TABLE "RiskRecord" (
+    "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    "wallet" TEXT NOT NULL,
+    "subject" TEXT NOT NULL,
+    "report" TEXT NOT NULL,
+    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

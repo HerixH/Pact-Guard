@@ -8,6 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { isEmail } from "@/lib/format";
 import { originFrom, sendMail } from "@/lib/mail";
 import { termsHashOf } from "@/lib/terms";
+import { formatUsdc } from "@/lib/usdc";
 
 const milestoneSchema = z.object({
   index: z.number().int().nonnegative(),
@@ -122,16 +123,17 @@ export async function POST(request: Request) {
     const link = `${originFrom(request)}/app/pacts/${body.pactId}`;
     const clientLabel = names.clientName || client;
     const freelancerLabel = names.freelancerName || freelancer;
+    const locked = formatUsdc(ordered.reduce((sum, milestone) => sum + BigInt(milestone.amount), 0n));
     const [clientMailed, freelancerMailed] = await Promise.all([
       sendMail({
         to: names.clientEmail,
-        subject: `You locked ${body.title}`,
-        text: `You locked "${body.title}" with ${freelancerLabel}.\n\nOpen ${link}\nConnect ${client} to release a milestone after you agree it was delivered.`,
+        subject: `You locked ${locked} USDC in ${body.title}`,
+        text: `You locked ${locked} USDC in "${body.title}" with ${freelancerLabel}.\n\nOpen ${link}\nConnect ${client} to release a milestone after you agree it was delivered.`,
       }),
       sendMail({
         to: names.freelancerEmail,
-        subject: `You were named on ${body.title}`,
-        text: `${clientLabel} named you on "${body.title}".\n\nOpen ${link}\nConnect ${freelancer} to submit evidence. The email is a notice. The wallet is what acts.`,
+        subject: `${locked} USDC was locked for you on ${body.title}`,
+        text: `${clientLabel} locked ${locked} USDC in "${body.title}" for you.\n\nOpen ${link}\nConnect ${freelancer} to submit evidence. The email is a notice. The wallet is what acts.`,
       }),
     ]);
     const mailed = clientMailed || freelancerMailed;

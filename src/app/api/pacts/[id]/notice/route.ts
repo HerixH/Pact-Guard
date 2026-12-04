@@ -5,8 +5,10 @@ import { assertSignature } from "@/lib/auth";
 import { readPact, serverClient } from "@/lib/chain";
 import { serverEscrowAddress } from "@/lib/config-server";
 import { toErrorResponse } from "@/lib/http";
+import { partyLabel } from "@/lib/contacts";
 import { originFrom, sendMail } from "@/lib/mail";
 import { prisma } from "@/lib/prisma";
+import { formatUsdc } from "@/lib/usdc";
 import { NextResponse } from "next/server";
 
 const declinedSchema = z.object({
@@ -17,8 +19,8 @@ const declinedSchema = z.object({
   signature: z.string(),
 });
 
-const releasedSchema = z.object({
-  kind: z.literal("released"),
+const movedSchema = z.object({
+  kind: z.enum(["released", "refunded"]),
   index: z.number().int().nonnegative(),
   txHash: z.string().refine((value) => isHash(value), "Missing transaction"),
 });
@@ -51,30 +53,60 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       return NextResponse.json({ ok: true, mailed });
     }
 
-    const body = releasedSchema.parse(json);
+    const body = movedSchema.parse(json);
     const receipt = await serverClient().getTransactionReceipt({ hash: body.txHash });
-    if (receipt.status !== "success") throw new Error("The release transaction did not succeed");
+    if (receipt.status !== "success") throw new Error("The payment transaction did not succeed");
+    const eventName = body.kind === "released" ? "MilestoneReleased" : "MilestoneRefunded";
     const escrow = serverEscrowAddress().toLowerCase();
+    let amount = 0n;
     const matched = receipt.logs.some((log) => {
       if (log.address.toLowerCase() !== escrow) return false;
       try {
         const decoded = decodeEventLog({ abi: pactEscrowAbi, data: log.data, topics: log.topics });
-        return (
-          decoded.eventName === "MilestoneReleased" &&
+        const same =
+          decoded.eventName === eventName &&
           decoded.args.pactId === BigInt(pactId) &&
-          decoded.args.index === BigInt(body.index)
-        );
+          decoded.args.index === BigInt(body.index);
+        if (same && "amount" in decoded.args) amount = decoded.args.amount;
+        return same;
       } catch {
         return false;
       }
     });
-    if (!matched) throw new Error("That transaction did not release this milestone");
-    const mailed = await sendMail({
-      to: pact.freelancerEmail,
-      subject: `Payment released on ${pact.title}`,
-      text: `${who} agreed milestone ${body.index + 1} of "${pact.title}" was delivered. The contract released that payment.\n\nOpen ${link}`,
-    });
-    return NextResponse.json({ ok: true, mailed });
+    if (!matched) throw new Error(body.kind === "released" ? "That transaction did not release this milestone" : "That transaction did not refund this milestone");
+    const milestone = await prisma.milestoneRecord.findUnique({ where: { pactId_index: { pactId, index: body.index } } });
+    const label = milestone?.title ? `milestone ${body.index + 1}, ${milestone.title}` : `milestone ${body.index + 1}`;
+    const usdc = formatUsdc(amount);
+    const txLink = `https://sepolia.basescan.org/tx/${body.txHash}`;
+    const clientLabel = partyLabel(pact.clientName, pact.client);
+    const freelancerLabel = partyLabel(pact.freelancerName, pact.freelancer);
+    const [clientMailed, freelancerMailed] =
+      body.kind === "released"
+        ? await Promise.all([
+            sendMail({
+              to: pact.clientEmail,
+              subject: `You released ${usdc} USDC on ${pact.title}`,
+              text: `You released ${usdc} USDC for ${label} of "${pact.title}" to ${freelancerLabel}.\n\nTransaction ${txLink}\nOpen ${link}`,
+            }),
+            sendMail({
+              to: pact.freelancerEmail,
+              subject: `You received ${usdc} USDC on ${pact.title}`,
+              text: `${who} released ${usdc} USDC for ${label} of "${pact.title}". The contract sent that payment to you.\n\nTransaction ${txLink}\nOpen ${link}`,
+            }),
+          ])
+        : await Promise.all([
+            sendMail({
+              to: pact.clientEmail,
+              subject: `You were refunded ${usdc} USDC on ${pact.title}`,
+              text: `You refunded ${usdc} USDC for ${label} of "${pact.title}". The contract returned that payment to ${clientLabel}.\n\nTransaction ${txLink}\nOpen ${link}`,
+            }),
+            sendMail({
+              to: pact.freelancerEmail,
+              subject: `${usdc} USDC was refunded on ${pact.title}`,
+              text: `${who} refunded ${usdc} USDC for ${label} of "${pact.title}". That payment returned to the client.\n\nTransaction ${txLink}\nOpen ${link}`,
+            }),
+          ]);
+    return NextResponse.json({ ok: true, mailed: clientMailed || freelancerMailed, senderMailed: clientMailed, recipientMailed: freelancerMailed });
   } catch (error) {
     return toErrorResponse(error);
   }

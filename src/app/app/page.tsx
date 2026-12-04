@@ -168,6 +168,11 @@ export default function AppHomePage() {
               <p className="mt-1 text-sm text-zinc-400">USDC volume released to this wallet</p>
             </div>
           </div>
+          {address ? (
+            <Link href={`/reputation?wallet=${address}`} className="mt-5 inline-flex text-sm font-semibold text-[#c6f000]">
+              Open the portable record
+            </Link>
+          ) : null}
         </MaterialCard>
       )}
 

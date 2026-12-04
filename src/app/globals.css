@@ -52,3 +52,129 @@ textarea:-webkit-autofill {
   box-shadow: 0 0 0 1000px #0c0d12 inset;
   transition: background-color 9999s ease-out;
 }
+
+.logo-on-light {
+  display: none;
+}
+
+.icon-for-light {
+  display: none;
+}
+
+html.light .icon-for-dark {
+  display: none;
+}
+
+html.light .icon-for-light {
+  display: block;
+}
+
+html {
+  color-scheme: dark;
+}
+
+html.light {
+  color-scheme: light;
+  background: #f6f7f2;
+}
+
+html.light body {
+  background: #f6f7f2;
+  color: #161811;
+}
+
+html.light .logo-on-dark {
+  display: none;
+}
+
+html.light .logo-on-light {
+  display: block;
+}
+
+html.light .bg-\[\#0b0d0a\],
+html.light .bg-\[\#0b0d0a\]\/85 {
+  background-color: rgba(246, 247, 242, 0.92);
+}
+
+html.light .bg-\[\#141816\],
+html.light .bg-black\/30,
+html.light .bg-black\/40 {
+  background-color: #ffffff;
+}
+
+html.light .bg-white\/5,
+html.light .hover\:bg-white\/5:hover {
+  background-color: rgba(11, 13, 10, 0.04);
+}
+
+html.light .bg-white\/10,
+html.light .hover\:bg-white\/10:hover,
+html.light .hover\:bg-white\/15:hover {
+  background-color: rgba(11, 13, 10, 0.07);
+}
+
+html.light .text-white,
+html.light .hover\:text-white:hover {
+  color: #161811;
+}
+
+html.light .text-zinc-200,
+html.light .text-zinc-300 {
+  color: #3c4236;
+}
+
+html.light .text-zinc-400,
+html.light .text-zinc-500,
+html.light .text-zinc-600,
+html.light .placeholder\:text-zinc-600::placeholder {
+  color: #5e6556;
+}
+
+html.light .border-white\/5,
+html.light .border-white\/10,
+html.light .border-white\/15 {
+  border-color: rgba(11, 13, 10, 0.12);
+}
+
+html.light .text-\[\#c6f000\] {
+  color: #4c7300;
+}
+
+html.light .border-\[\#c6f000\]\/50,
+html.light .border-\[\#c6f000\]\/40,
+html.light .hover\:border-\[\#c6f000\]\/40:hover {
+  border-color: rgba(76, 115, 0, 0.45);
+}
+
+html.light .text-orange-100,
+html.light .text-orange-200 {
+  color: #c2410c;
+}
+
+html.light .dotfield {
+  background-image: radial-gradient(rgba(76, 115, 0, 0.16) 1px, transparent 1px);
+}
+
+html.light .glow {
+  background:
+    radial-gradient(ellipse 42% 32% at 12% 8%, rgba(198, 240, 0, 0.28), transparent 68%),
+    radial-gradient(ellipse 28% 22% at 88% 0%, rgba(63, 156, 132, 0.12), transparent 70%);
+}
+
+html.light .vignette {
+  background: radial-gradient(ellipse at center, transparent 0%, rgba(246, 247, 242, 0.2) 62%, #f6f7f2 100%);
+}
+
+html.light input,
+html.light textarea {
+  color-scheme: light;
+}
+
+html.light input:-webkit-autofill,
+html.light input:-webkit-autofill:hover,
+html.light input:-webkit-autofill:focus,
+html.light textarea:-webkit-autofill {
+  -webkit-text-fill-color: #161811;
+  caret-color: #161811;
+  box-shadow: 0 0 0 1000px #ffffff inset;
+}
