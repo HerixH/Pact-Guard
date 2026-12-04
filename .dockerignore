@@ -1,0 +1,11 @@
+node_modules
+.next
+.git
+.env
+.env.*
+prisma/*.db
+prisma/*.db-journal
+.tools
+contracts/out
+contracts/cache
+contracts/broadcast

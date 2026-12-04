@@ -1,0 +1,23 @@
+app = "pactguard"
+primary_region = "jnb"
+
+[build]
+
+[env]
+  DATABASE_URL = "file:/data/pactguard.db"
+  PORT = "3000"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+[[mounts]]
+  source = "pactguard_data"
+  destination = "/data"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
