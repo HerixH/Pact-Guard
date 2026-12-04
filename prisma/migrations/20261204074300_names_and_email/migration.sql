@@ -1,0 +1,13 @@
+-- AlterTable
+ALTER TABLE "PactRecord" ADD COLUMN "clientName" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "PactRecord" ADD COLUMN "clientEmail" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "PactRecord" ADD COLUMN "freelancerName" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "PactRecord" ADD COLUMN "freelancerEmail" TEXT NOT NULL DEFAULT '';
+
+-- CreateTable
+CREATE TABLE "Profile" (
+    "wallet" TEXT NOT NULL PRIMARY KEY,
+    "name" TEXT NOT NULL DEFAULT '',
+    "email" TEXT NOT NULL DEFAULT '',
+    "updatedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

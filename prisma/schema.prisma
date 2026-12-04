@@ -1,0 +1,52 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model PactRecord {
+  id         Int                @id
+  client     String
+  freelancer String
+  token      String
+  title            String
+  summary          String
+  termsHash        String
+  clientName       String             @default("")
+  clientEmail      String             @default("")
+  freelancerName   String             @default("")
+  freelancerEmail  String             @default("")
+  createdAt        DateTime           @default(now())
+  milestones       MilestoneRecord[]
+}
+
+model Profile {
+  wallet    String   @id
+  name      String   @default("")
+  email     String   @default("")
+  updatedAt DateTime @updatedAt
+}
+
+model MilestoneRecord {
+  id           Int        @id @default(autoincrement())
+  pactId       Int
+  index        Int
+  title        String
+  description  String
+  criteria     String
+  amount       String
+  evidenceText String?
+  evidenceHash String?
+  aiReview     String?
+  pact         PactRecord @relation(fields: [pactId], references: [id], onDelete: Cascade)
+
+  @@unique([pactId, index])
+}
+
+model UsedSignature {
+  signature String   @id
+  createdAt DateTime @default(now())
+}
