@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { erc20Abi, getAddress, isAddress } from "viem";
 import { useAccount, usePublicClient, useReadContract, useSwitchChain, useWriteContract } from "wagmi";
@@ -24,6 +26,7 @@ type Payment = {
 };
 
 export default function PayPage() {
+  const router = useRouter();
   const { address, isConnected, chainId } = useAccount();
   const publicClient = usePublicClient({ chainId: baseSepolia.id });
   const { switchChainAsync } = useSwitchChain();
@@ -115,23 +118,21 @@ export default function PayPage() {
       });
       setNotice("Waiting for Base Sepolia.");
       await publicClient.waitForTransactionReceipt({ hash: tx });
-      const result = await postJson<{ senderMailed?: boolean; recipientMailed?: boolean }>("/api/pay", {
-        txHash: tx,
-        note: note.trim(),
-        senderEmail: senderEmail.trim().toLowerCase(),
-        recipientEmail: recipientEmail.trim().toLowerCase(),
-      });
+      try {
+        await postJson("/api/pay", {
+          txHash: tx,
+          note: note.trim(),
+          senderEmail: senderEmail.trim().toLowerCase(),
+          recipientEmail: recipientEmail.trim().toLowerCase(),
+        });
+      } catch {
+        // The transfer is already on Base Sepolia. The confirmation page reads that hash.
+      }
       setRecipient("");
       setRecipientEmail("");
       setAmount("");
       setNote("");
-      setNotice(
-        result.senderMailed && result.recipientMailed
-          ? "Payment sent. You and the recipient were emailed."
-          : result.senderMailed || result.recipientMailed
-            ? "Payment sent. One party was emailed. The other wallet has no email on file."
-            : "Payment sent. The receipt is saved. No email was sent.",
-      );
+      router.push(`/tx/${tx}`);
     } catch (error) {
       setNotice(errorText(error));
     } finally {
@@ -192,6 +193,9 @@ export default function PayPage() {
                 {outgoing ? `To ${shortAddress(payment.recipient)}` : `From ${shortAddress(payment.sender)}`}
               </p>
               {payment.note ? <p className="mt-2 text-sm text-white">{payment.note}</p> : null}
+              <Link href={`/tx/${payment.txHash}`} className="mt-3 inline-block text-sm text-[#c6f000] underline-offset-4 hover:underline">
+                Confirm {shortAddress(payment.txHash)}
+              </Link>
             </MaterialCard>
           );
         })}

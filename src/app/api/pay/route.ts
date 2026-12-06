@@ -1,4 +1,4 @@
-import { decodeEventLog, erc20Abi, getAddress, isAddress, isHash } from "viem";
+import { getAddress, isAddress, isHash } from "viem";
 import { z } from "zod";
 import { serverClient } from "@/lib/chain";
 import { usdcAddress } from "@/lib/config";
@@ -7,6 +7,7 @@ import { isEmail } from "@/lib/format";
 import { toErrorResponse } from "@/lib/http";
 import { originFrom, sendMail } from "@/lib/mail";
 import { prisma } from "@/lib/prisma";
+import { pickUsdcTransfer } from "@/lib/tx-confirm";
 import { formatUsdc } from "@/lib/usdc";
 import { NextResponse } from "next/server";
 
@@ -39,24 +40,7 @@ export async function POST(request: Request) {
 
     const receipt = await serverClient().getTransactionReceipt({ hash: body.txHash });
     if (receipt.status !== "success") throw new Error("The payment transaction did not succeed");
-    const token = usdcAddress().toLowerCase();
-    const signer = receipt.from.toLowerCase();
-    const transfers: { from: string; to: string; value: bigint }[] = [];
-    for (const log of receipt.logs) {
-      if (log.address.toLowerCase() !== token) continue;
-      try {
-        const decoded = decodeEventLog({ abi: erc20Abi, data: log.data, topics: log.topics });
-        if (decoded.eventName !== "Transfer") continue;
-        transfers.push({
-          from: getAddress(decoded.args.from).toLowerCase(),
-          to: getAddress(decoded.args.to).toLowerCase(),
-          value: decoded.args.value,
-        });
-      } catch {
-        continue;
-      }
-    }
-    const transfer = transfers.find((item) => item.from === signer && item.value > 0n) ?? transfers.find((item) => item.from !== item.to && item.value > 0n);
+    const transfer = pickUsdcTransfer(receipt, usdcAddress().toLowerCase());
     if (!transfer) throw new Error("That transaction did not transfer testnet USDC");
     if (transfer.from === transfer.to) throw new Error("Choose a different recipient");
     if (transfer.value <= 0n) throw new Error("The transfer amount must be greater than zero");
@@ -78,8 +62,9 @@ export async function POST(request: Request) {
     const recipientEmail = chosenEmail(body.recipientEmail, recipientContact.email);
     const amount = formatUsdc(transfer.value);
     const noteLine = payment.note ? `\n\nNote: ${payment.note}` : "";
-    const link = `${originFrom(request)}/pay`;
-    const txLink = `https://sepolia.basescan.org/tx/${payment.txHash}`;
+    const origin = originFrom(request);
+    const link = `${origin}/pay`;
+    const txLink = `${origin}/tx/${payment.txHash}`;
     const [senderMailed, recipientMailed] = await Promise.all([
       sendMail({
         to: senderEmail,

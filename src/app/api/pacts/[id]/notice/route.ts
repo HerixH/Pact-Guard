@@ -77,7 +77,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     const milestone = await prisma.milestoneRecord.findUnique({ where: { pactId_index: { pactId, index: body.index } } });
     const label = milestone?.title ? `milestone ${body.index + 1}, ${milestone.title}` : `milestone ${body.index + 1}`;
     const usdc = formatUsdc(amount);
-    const txLink = `https://sepolia.basescan.org/tx/${body.txHash}`;
+    const txLink = `${originFrom(request)}/tx/${body.txHash}`;
     const clientLabel = partyLabel(pact.clientName, pact.client);
     const freelancerLabel = partyLabel(pact.freelancerName, pact.freelancer);
     const [clientMailed, freelancerMailed] =

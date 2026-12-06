@@ -71,6 +71,7 @@ export default function PactPage() {
   const [record, setRecord] = useState<StoredPact | null>(null);
   const [evidence, setEvidence] = useState<Record<number, string>>({});
   const [notice, setNotice] = useState("");
+  const [receiptHash, setReceiptHash] = useState("");
   const [busy, setBusy] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [copied, setCopied] = useState(false);
@@ -143,6 +144,7 @@ export default function PactPage() {
       await publicClient.waitForTransactionReceipt({ hash: tx });
       await afterChain();
       setPending(null);
+      setReceiptHash(tx);
       setNotice("Evidence is on-chain. The client can review it and release this milestone.");
     } catch (error) {
       setNotice(errorText(error));
@@ -164,6 +166,7 @@ export default function PactPage() {
         args: [BigInt(id), BigInt(index)],
       });
       await publicClient.waitForTransactionReceipt({ hash: tx });
+      setReceiptHash(tx);
       let mailed = false;
       if (action === "release" || action === "refund") {
         try {
@@ -460,6 +463,11 @@ export default function PactPage() {
         })}
       </div>
       {notice ? <p className="mt-4 text-sm leading-6 text-zinc-200">{notice}</p> : null}
+      {receiptHash ? (
+        <Link href={`/tx/${receiptHash}`} className="mt-3 inline-block text-sm text-[#c6f000] underline-offset-4 hover:underline">
+          Confirm this transaction
+        </Link>
+      ) : null}
     </main>
   );
 }

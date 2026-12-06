@@ -76,7 +76,7 @@ export const apiCatalog = {
       path: "/api/pay",
       auth: "transaction",
       detail: "Save a receipt after a successful USDC transfer from the paying wallet.",
-      body: "txHash, note, senderEmail, recipientEmail. No signature. The receipt must show a USDC Transfer from the transaction sender.",
+      body: "txHash, note, senderEmail, recipientEmail. No signature. The receipt must include a USDC transfer. The hash confirms at /tx/{hash}.",
       returns: "{ ok, payment, senderMailed, recipientMailed, mailed }. A hash that was already saved returns { ok, payment }.",
     },
     {

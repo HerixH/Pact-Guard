@@ -176,11 +176,22 @@ async function walletFindings(address: Address): Promise<{ findings: RiskFinding
   }
 
   const outside = await outsidePromise;
+  const movements = outside.sent + outside.received;
+  if (movements > 0) {
+    const history = findings.findIndex((finding) => finding.title === "Short history" || finding.title === "No sent transactions" || finding.title === "Wallet activity");
+    const accurate = {
+      level: "low" as const,
+      title: "USDC history",
+      detail: `This wallet has ${movements.toString()} USDC movements on Base Sepolia: ${outside.sent.toString()} sent and ${outside.received.toString()} received.`,
+    };
+    if (history >= 0) findings[history] = accurate;
+    else findings.push(accurate);
+  }
   findings.push(...outside.findings);
   return { findings, traces: outside.traces };
 }
 
-async function outsideFindings(address: Address): Promise<{ findings: RiskFinding[]; traces: RiskTrace[] }> {
+async function outsideFindings(address: Address): Promise<{ findings: RiskFinding[]; traces: RiskTrace[]; sent: number; received: number }> {
   const wallet = address.toLowerCase();
   let escrow = "";
   try {
@@ -199,25 +210,37 @@ async function outsideFindings(address: Address): Promise<{ findings: RiskFindin
     const findings: RiskFinding[] = [];
     const outside = transactions.filter((item) => party(item.to) !== escrow);
     const reverted = transactions.filter((item) => item.status === "error").length;
-    if (transactions.length === 0) {
+    const moves = transfers
+      .map((item) => ({
+        token: tokenOf(item.token),
+        from: party(item.from),
+        to: party(item.to),
+        value: amountOf(item.total),
+        hash: txHashOf(item),
+      }))
+      .filter((item) => item.token === usdc && item.value > 0n)
+      .filter((item) => !escrow || (item.from !== escrow && item.to !== escrow));
+    const sent = moves.filter((item) => item.from === wallet && item.to !== wallet).length;
+    const received = moves.filter((item) => item.to === wallet && item.from !== wallet).length;
+    if (transactions.length === 0 && moves.length === 0) {
       findings.push({
         level: "low",
         title: "No listed transactions",
         detail: "The public Base Sepolia list has no recent transactions for this wallet.",
       });
-    } else if (!escrow) {
+    } else if (transactions.length > 0 && !escrow) {
       findings.push({
         level: reverted > 0 ? "watch" : "low",
         title: "Activity outside PactGuard",
         detail: `The latest ${transactions.length.toString()} public transactions are not matched to a PactGuard escrow, because escrow is not configured.`,
       });
-    } else if (outside.length === 0) {
+    } else if (transactions.length > 0 && outside.length === 0) {
       findings.push({
         level: "low",
         title: "Escrow activity",
         detail: `The latest ${transactions.length.toString()} public transactions call the PactGuard escrow.`,
       });
-    } else {
+    } else if (transactions.length > 0) {
       findings.push({
         level: reverted > 0 ? "watch" : "low",
         title: "Activity outside PactGuard",
@@ -232,16 +255,6 @@ async function outsideFindings(address: Address): Promise<{ findings: RiskFindin
       });
     }
 
-    const moves = transfers
-      .map((item) => ({
-        token: tokenOf(item.token),
-        from: party(item.from),
-        to: party(item.to),
-        value: amountOf(item.total),
-        hash: txHashOf(item),
-      }))
-      .filter((item) => item.token === usdc && item.value > 0n)
-      .filter((item) => !escrow || (item.from !== escrow && item.to !== escrow));
     const sample = [...moves].sort((left, right) => (left.value > right.value ? -1 : 1)).slice(0, 3);
     if (sample.length > 0) {
       const parties = new Set(moves.flatMap((item) => [item.from, item.to]).filter((item) => item && item !== wallet && item !== ZERO));
@@ -255,7 +268,7 @@ async function outsideFindings(address: Address): Promise<{ findings: RiskFindin
       findings.push({
         level: self || parties.size >= 5 ? "watch" : "low",
         title: "USDC outside PactGuard",
-        detail: `${lines.join(". ")}. This activity does not involve the PactGuard escrow.`,
+        detail: `${sent.toString()} sent and ${received.toString()} received. ${lines.join(". ")}. This activity does not involve the PactGuard escrow.`,
       });
     }
     const traces = traceList(transactions, escrow);
@@ -264,7 +277,7 @@ async function outsideFindings(address: Address): Promise<{ findings: RiskFindin
       if (traces.length >= 8) break;
       traces.push({ hash: move.hash, url: basescanTx(move.hash), label: "USDC transfer" });
     }
-    return { findings, traces };
+    return { findings, traces, sent, received };
   } catch {
     return {
       findings: [
@@ -275,6 +288,8 @@ async function outsideFindings(address: Address): Promise<{ findings: RiskFindin
         },
       ],
       traces: [],
+      sent: 0,
+      received: 0,
     };
   }
 }
