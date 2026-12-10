@@ -6,18 +6,29 @@ export type Theme = "dark" | "light";
 
 const ThemeContext = createContext<{ theme: Theme; setTheme: (theme: Theme) => void } | null>(null);
 
+function chosenTheme(): Theme {
+  try {
+    const explicit = window.localStorage.getItem("pactguard-theme-chosen") === "1";
+    return explicit && window.localStorage.getItem("pactguard-theme") === "dark" ? "dark" : "light";
+  } catch {
+    return "light";
+  }
+}
+
 function applyTheme(theme: Theme) {
   document.documentElement.classList.toggle("light", theme === "light");
   window.localStorage.setItem("pactguard-theme", theme);
+  window.localStorage.setItem("pactguard-theme-chosen", "1");
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "light" ? "#f6f7f2" : "#0b0d0a");
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>("dark");
+  const [theme, setThemeState] = useState<Theme>("light");
 
   useEffect(() => {
-    const saved = window.localStorage.getItem("pactguard-theme") === "light" ? "light" : "dark";
-    applyTheme(saved);
+    const saved = chosenTheme();
+    document.documentElement.classList.toggle("light", saved === "light");
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", saved === "light" ? "#f6f7f2" : "#0b0d0a");
     setThemeState(saved);
   }, []);
 

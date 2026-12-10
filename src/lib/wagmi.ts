@@ -1,7 +1,7 @@
 import { connectorsForWallets, type WalletDetailsParams } from "@rainbow-me/rainbowkit";
 import { coinbaseWallet, metaMaskWallet, walletConnectWallet } from "@rainbow-me/rainbowkit/wallets";
 import { createStore, type EIP6963ProviderDetail } from "mipd";
-import { createConfig, createConnector, http } from "wagmi";
+import { createConfig, createConnector, createStorage, http, noopStorage } from "wagmi";
 import { baseSepolia } from "wagmi/chains";
 import { injected } from "wagmi/connectors";
 
@@ -66,9 +66,14 @@ function wallet(params: { appName: string; appIcon?: string }) {
   };
 }
 
+const storage = createStorage({
+  storage: typeof window === "undefined" ? noopStorage : window.localStorage,
+});
+
 export const config = createConfig({
   chains: [baseSepolia],
   ssr: true,
+  storage,
   connectors: connectorsForWallets(
     [
       {

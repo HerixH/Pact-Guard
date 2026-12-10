@@ -10,6 +10,7 @@ import { CardClose, CardOpen } from "@/components/card-close";
 import { MaterialCard } from "@/components/material-card";
 import { WalletButton } from "@/components/wallet-button";
 import { Button, Field, TextArea } from "@/components/ui";
+import { SendReceipt } from "@/components/send-receipt";
 import { postJson } from "@/lib/client-api";
 import { FAUCETS, usdcAddress } from "@/lib/config";
 import { errorText } from "@/lib/errors";
@@ -23,7 +24,17 @@ type Payment = {
   amount: string;
   note: string;
   txHash: string;
+  qr?: string;
 };
+
+type ReceiptFilter = "all" | "sent" | "received" | "archived";
+
+const filters: { id: ReceiptFilter; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "sent", label: "Sent" },
+  { id: "received", label: "Received" },
+  { id: "archived", label: "Archived" },
+];
 
 export default function PayPage() {
   const router = useRouter();
@@ -41,6 +52,9 @@ export default function PayPage() {
   const [notice, setNotice] = useState("");
   const [formOpen, setFormOpen] = useState(true);
   const [payments, setPayments] = useState<Payment[]>([]);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<ReceiptFilter>("all");
+  const [archived, setArchived] = useState<string[]>([]);
 
   const balance = useReadContract({
     address: token,
@@ -93,6 +107,47 @@ export default function PayPage() {
       cancelled = true;
     };
   }, [address, notice]);
+
+  useEffect(() => {
+    if (!address) {
+      setArchived([]);
+      return;
+    }
+    const raw = window.localStorage.getItem(`pactguard-receipts:${address.toLowerCase()}`);
+    if (!raw) {
+      setArchived([]);
+      return;
+    }
+    try {
+      const parsed = JSON.parse(raw) as unknown;
+      setArchived(Array.isArray(parsed) ? parsed.filter((item) => typeof item === "string") : []);
+    } catch {
+      setArchived([]);
+    }
+  }, [address]);
+
+  function toggleArchive(txHash: string) {
+    if (!address) return;
+    const next = archived.includes(txHash) ? archived.filter((item) => item !== txHash) : [...archived, txHash];
+    setArchived(next);
+    window.localStorage.setItem(`pactguard-receipts:${address.toLowerCase()}`, JSON.stringify(next));
+  }
+
+  const needle = query.trim().toLowerCase();
+  const visible = payments.filter((payment) => {
+    const stored = archived.includes(payment.txHash);
+    if (filter === "archived") {
+      if (!stored) return false;
+    } else if (stored) {
+      return false;
+    } else if (filter === "sent" && !sameAddress(payment.sender, address)) {
+      return false;
+    } else if (filter === "received" && !sameAddress(payment.recipient, address)) {
+      return false;
+    }
+    if (!needle) return true;
+    return [payment.note, payment.txHash, payment.sender, payment.recipient, payment.amount].some((value) => value.toLowerCase().includes(needle));
+  });
 
   async function send() {
     if (!address || !publicClient) return;
@@ -182,20 +237,63 @@ export default function PayPage() {
 
       {notice ? <p className="mt-4 text-sm leading-6 text-zinc-300">{notice}</p> : null}
 
-      <div className="mt-8 grid gap-3">
-        {payments.map((payment) => {
+      {isConnected && address ? (
+        <div className="mt-8">
+          <Field label="Search receipts" value={query} placeholder="Note, hash, or wallet" onChange={(event) => setQuery(event.target.value)} />
+          <div className="mt-4 flex flex-wrap gap-2">
+            {filters.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setFilter(item.id)}
+                className={`rounded-full px-3 py-1.5 text-xs font-semibold ${filter === item.id ? "bg-[#c6f000] text-black" : "border border-white/15 text-white"}`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      <div className="mt-4 grid gap-3">
+        {isConnected && address && visible.length === 0 ? (
+          <p className="text-sm text-zinc-400">{payments.length === 0 ? "Receipts show here after a payment confirms." : "No receipts match this search or filter."}</p>
+        ) : null}
+        {visible.map((payment) => {
           const outgoing = sameAddress(payment.sender, address);
+          const stored = archived.includes(payment.txHash);
           return (
             <MaterialCard key={payment.id}>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-500">{outgoing ? "Sent" : "Received"}</p>
-              <p className="mt-2 text-lg font-semibold text-[#c6f000]">{formatUsdc(BigInt(payment.amount))} USDC</p>
-              <p className="mt-1 text-sm text-zinc-400">
-                {outgoing ? `To ${shortAddress(payment.recipient)}` : `From ${shortAddress(payment.sender)}`}
-              </p>
-              {payment.note ? <p className="mt-2 text-sm text-white">{payment.note}</p> : null}
-              <Link href={`/tx/${payment.txHash}`} className="mt-3 inline-block text-sm text-[#c6f000] underline-offset-4 hover:underline">
-                Confirm {shortAddress(payment.txHash)}
-              </Link>
+              <div className="flex items-start gap-4">
+                {payment.qr ? (
+                  <Link href={`/tx/${payment.txHash}`} className="shrink-0 rounded-lg bg-white p-1">
+                    <img src={payment.qr} alt="Receipt QR code" width={112} height={112} className="h-28 w-28" />
+                  </Link>
+                ) : null}
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-500">{outgoing ? "Sent" : "Received"}</p>
+                  <p className="mt-2 text-lg font-semibold text-[#c6f000]">{formatUsdc(BigInt(payment.amount))} USDC</p>
+                  <p className="mt-1 text-sm text-zinc-400">
+                    {outgoing ? `To ${shortAddress(payment.recipient)}` : `From ${shortAddress(payment.sender)}`}
+                  </p>
+                  <p className="mt-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-500">Note</p>
+                  <p className="mt-1 text-sm text-white">{payment.note || "No note"}</p>
+                  <p className="mt-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-500">Transaction hash</p>
+                  <Link href={`/tx/${payment.txHash}`} className="mt-1 block break-all font-mono text-xs text-[#c6f000] underline-offset-4 hover:underline">
+                    {payment.txHash}
+                  </Link>
+                </div>
+              </div>
+              <div className="mt-4 flex flex-wrap items-start gap-2">
+                <button
+                  type="button"
+                  onClick={() => toggleArchive(payment.txHash)}
+                  className="rounded-full border border-white/15 px-3 py-1.5 text-xs font-semibold text-white hover:border-[#c6f000]/50"
+                >
+                  {stored ? "Unarchive" : "Archive"}
+                </button>
+                <SendReceipt txHash={payment.txHash} />
+              </div>
             </MaterialCard>
           );
         })}

@@ -26,16 +26,16 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#0b0d0a",
+  themeColor: "#f6f7f2",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className="light" suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{if(localStorage.getItem("pactguard-theme")==="light"){document.documentElement.classList.add("light");var meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.setAttribute("content","#f6f7f2")}}catch(e){}})();`,
+            __html: `(function(){try{var dark=localStorage.getItem("pactguard-theme-chosen")==="1"&&localStorage.getItem("pactguard-theme")==="dark";document.documentElement.classList.toggle("light",!dark);var meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.setAttribute("content",dark?"#0b0d0a":"#f6f7f2")}catch(e){}})();`,
           }}
         />
       </head>

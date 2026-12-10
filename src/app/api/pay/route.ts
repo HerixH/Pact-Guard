@@ -7,6 +7,7 @@ import { isEmail } from "@/lib/format";
 import { toErrorResponse } from "@/lib/http";
 import { originFrom, sendMail } from "@/lib/mail";
 import { prisma } from "@/lib/prisma";
+import { receiptQr } from "@/lib/receipt-qr";
 import { pickUsdcTransfer } from "@/lib/tx-confirm";
 import { formatUsdc } from "@/lib/usdc";
 import { NextResponse } from "next/server";
@@ -24,11 +25,16 @@ export async function GET(request: Request) {
   const wallet = new URL(request.url).searchParams.get("wallet")?.trim() ?? "";
   if (!isAddress(wallet)) return NextResponse.json({ payments: [] });
   const address = getAddress(wallet).toLowerCase();
-  const payments = await prisma.paymentRecord.findMany({
+  const rows = await prisma.paymentRecord.findMany({
     where: { OR: [{ sender: address }, { recipient: address }] },
     orderBy: { createdAt: "desc" },
-    take: 20,
+    take: 100,
   });
+  const origin = originFrom(request);
+  const payments = rows.map((payment) => ({
+    ...payment,
+    qr: receiptQr(origin, payment.txHash),
+  }));
   return NextResponse.json({ payments });
 }
 

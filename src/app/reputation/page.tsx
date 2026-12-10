@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getAddress, isAddress } from "viem";
 import { useAccount } from "wagmi";
@@ -121,9 +122,26 @@ export default function ReputationPage() {
           {card.onChain?.truncated ? (
             <p className="mt-4 text-sm text-zinc-400">Milestone counts cover the first 40 pacts. The release counter covers every release.</p>
           ) : null}
-          <p className="mt-4 text-sm text-zinc-400">
-            {`Saved in this app: ${card.saved.asClient} as client, ${card.saved.asFreelancer} as freelancer.`}
-          </p>
+          <div className="mt-6 border-t border-white/10 pt-4">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-500">Saved agreements</p>
+            <p className="mt-2 text-sm text-zinc-400">
+              {`${card.saved.asClient} as client, ${card.saved.asFreelancer} as freelancer.`}
+            </p>
+            {card.agreements.length > 0 ? (
+              <ul className="mt-3 grid gap-2">
+                {card.agreements.map((pact) => (
+                  <li key={pact.id}>
+                    <Link href={`/app/pacts/${pact.id}`} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 px-4 py-3 text-sm hover:border-[#c6f000]/40">
+                      <span className="min-w-0 truncate text-white">{pact.title}</span>
+                      <span className="shrink-0 text-xs uppercase tracking-[0.14em] text-zinc-400">{pact.role}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-3 text-sm text-zinc-400">This wallet has no saved agreements in this app.</p>
+            )}
+          </div>
           <Button className="mt-5" variant="ghost" onClick={() => void copyLink()}>
             Copy portable link
           </Button>

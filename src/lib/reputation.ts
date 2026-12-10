@@ -22,6 +22,7 @@ export type ReputationCard = {
     disputed: number;
   };
   saved: { asClient: number; asFreelancer: number };
+  agreements: { id: number; title: string; role: "client" | "freelancer" }[];
 };
 
 export async function reputationFor(wallet: string): Promise<ReputationCard | null> {
@@ -30,7 +31,10 @@ export async function reputationFor(wallet: string): Promise<ReputationCard | nu
   const key = address.toLowerCase();
   const [profile, savedPacts, onChain] = await Promise.all([
     prisma.profile.findUnique({ where: { wallet: key } }),
-    prisma.pactRecord.findMany({ where: { OR: [{ client: key }, { freelancer: key }] } }),
+    prisma.pactRecord.findMany({
+      where: { OR: [{ client: key }, { freelancer: key }] },
+      orderBy: { createdAt: "desc" },
+    }),
     readChain(address),
   ]);
   return {
@@ -41,6 +45,11 @@ export async function reputationFor(wallet: string): Promise<ReputationCard | nu
       asClient: savedPacts.filter((pact) => pact.client === key).length,
       asFreelancer: savedPacts.filter((pact) => pact.freelancer === key).length,
     },
+    agreements: savedPacts.map((pact) => ({
+      id: pact.id,
+      title: pact.title,
+      role: pact.client === key ? ("client" as const) : ("freelancer" as const),
+    })),
   };
 }
 
