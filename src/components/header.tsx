@@ -19,7 +19,7 @@ export function Header() {
   const { theme, setTheme } = useTheme();
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/5 bg-[#0b0d0a]/85 pt-[env(safe-area-inset-top)] backdrop-blur-md">
+    <header className="no-print sticky top-0 z-40 border-b border-white/5 bg-[#0b0d0a]/85 pt-[env(safe-area-inset-top)] backdrop-blur-md">
       <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-2 px-4 md:h-auto md:px-6 md:py-5">
         <Link href="/" className="flex min-w-0 items-center">
           <Logo className="h-8 w-auto sm:h-10" />

@@ -21,13 +21,13 @@ export function TabBar() {
       {more ? (
         <button
           type="button"
-          className="fixed inset-0 z-40 bg-black/50 md:hidden"
+          className="no-print fixed inset-0 z-40 bg-black/50 md:hidden"
           aria-label="Close more"
           onClick={() => setMore(false)}
         />
       ) : null}
       {more ? (
-        <div className="fixed inset-x-3 z-50 rounded-2xl border border-white/10 bg-[#141816] p-3 shadow-2xl md:hidden bottom-[calc(4.75rem+env(safe-area-inset-bottom))]">
+        <div className="no-print fixed inset-x-3 z-50 rounded-2xl border border-white/10 bg-[#141816] p-3 shadow-2xl md:hidden bottom-[calc(4.75rem+env(safe-area-inset-bottom))]">
           <p className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-500">More</p>
           <div className="grid gap-1">
             <MoreLink href="/risk" onClick={() => setMore(false)}>
@@ -64,7 +64,7 @@ export function TabBar() {
         </div>
       ) : null}
       <nav
-        className="fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-[#0b0d0a]/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
+        className="no-print fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-[#0b0d0a]/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
         aria-label="App"
       >
         <div className="grid grid-cols-5">

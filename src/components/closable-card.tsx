@@ -8,8 +8,8 @@ export function ClosableCard({ children, openLabel }: { children: React.ReactNod
   const [open, setOpen] = useState(true);
   if (!open) return <CardOpen label={openLabel} onOpen={() => setOpen(true)} />;
   return (
-    <MaterialCard highlight className="mt-8">
-      <div className="mb-2 flex justify-end">
+    <MaterialCard highlight className="receipt-sheet mt-8">
+      <div className="no-print mb-2 flex justify-end">
         <CardClose onClose={() => setOpen(false)} />
       </div>
       {children}

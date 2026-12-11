@@ -170,6 +170,103 @@ html.light textarea {
   color-scheme: light;
 }
 
+@page {
+  size: A4;
+  margin: 10mm;
+}
+
+@media print {
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+
+  .logo-on-dark {
+    display: none !important;
+  }
+
+  .logo-on-light {
+    display: block !important;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    color: #161811 !important;
+  }
+
+  .receipt-page {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+
+  .receipt-sheet,
+  .receipt-sheet > div {
+    background: #fff !important;
+    color: #161811 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .receipt-sheet > div {
+    padding: 0 !important;
+  }
+
+  .receipt-sheet {
+    margin: 0 !important;
+    border: 0 !important;
+  }
+
+  .receipt-logo {
+    height: 52px !important;
+  }
+
+  .receipt-title {
+    margin-top: 10px !important;
+    font-size: 28px !important;
+    line-height: 1.15 !important;
+  }
+
+  .receipt-amount {
+    margin-top: 6px !important;
+    font-size: 22px !important;
+  }
+
+  .receipt-detail {
+    margin-top: 12px !important;
+    font-size: 16px !important;
+    line-height: 1.4 !important;
+  }
+
+  .receipt-qr {
+    width: 148px !important;
+    height: 148px !important;
+  }
+
+  .receipt-row {
+    break-inside: avoid;
+    padding-top: 7px !important;
+    padding-bottom: 7px !important;
+    gap: 8px !important;
+  }
+
+  .receipt-row dt,
+  .receipt-row dd {
+    font-size: 14px !important;
+    line-height: 1.35 !important;
+  }
+
+  .receipt-sheet .text-white,
+  .receipt-sheet .text-zinc-300,
+  .receipt-sheet .text-zinc-400,
+  .receipt-sheet .text-zinc-500,
+  .receipt-sheet .text-\[\#c6f000\] {
+    color: #161811 !important;
+  }
+}
+
 html.light input:-webkit-autofill,
 html.light input:-webkit-autofill:hover,
 html.light input:-webkit-autofill:focus,

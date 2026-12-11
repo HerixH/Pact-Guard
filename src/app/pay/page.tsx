@@ -10,7 +10,6 @@ import { CardClose, CardOpen } from "@/components/card-close";
 import { MaterialCard } from "@/components/material-card";
 import { WalletButton } from "@/components/wallet-button";
 import { Button, Field, TextArea } from "@/components/ui";
-import { SendReceipt } from "@/components/send-receipt";
 import { postJson } from "@/lib/client-api";
 import { FAUCETS, usdcAddress } from "@/lib/config";
 import { errorText } from "@/lib/errors";
@@ -125,13 +124,6 @@ export default function PayPage() {
       setArchived([]);
     }
   }, [address]);
-
-  function toggleArchive(txHash: string) {
-    if (!address) return;
-    const next = archived.includes(txHash) ? archived.filter((item) => item !== txHash) : [...archived, txHash];
-    setArchived(next);
-    window.localStorage.setItem(`pactguard-receipts:${address.toLowerCase()}`, JSON.stringify(next));
-  }
 
   const needle = query.trim().toLowerCase();
   const visible = payments.filter((payment) => {
@@ -255,46 +247,30 @@ export default function PayPage() {
         </div>
       ) : null}
 
-      <div className="mt-4 grid gap-3">
+      <div className="mt-4 grid gap-2">
         {isConnected && address && visible.length === 0 ? (
           <p className="text-sm text-zinc-400">{payments.length === 0 ? "Receipts show here after a payment confirms." : "No receipts match this search or filter."}</p>
         ) : null}
         {visible.map((payment) => {
           const outgoing = sameAddress(payment.sender, address);
-          const stored = archived.includes(payment.txHash);
           return (
-            <MaterialCard key={payment.id}>
-              <div className="flex items-start gap-4">
-                {payment.qr ? (
-                  <Link href={`/tx/${payment.txHash}`} className="shrink-0 rounded-lg bg-white p-1">
-                    <img src={payment.qr} alt="Receipt QR code" width={112} height={112} className="h-28 w-28" />
-                  </Link>
-                ) : null}
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-500">{outgoing ? "Sent" : "Received"}</p>
-                  <p className="mt-2 text-lg font-semibold text-[#c6f000]">{formatUsdc(BigInt(payment.amount))} USDC</p>
-                  <p className="mt-1 text-sm text-zinc-400">
-                    {outgoing ? `To ${shortAddress(payment.recipient)}` : `From ${shortAddress(payment.sender)}`}
-                  </p>
-                  <p className="mt-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-500">Note</p>
-                  <p className="mt-1 text-sm text-white">{payment.note || "No note"}</p>
-                  <p className="mt-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-500">Transaction hash</p>
-                  <Link href={`/tx/${payment.txHash}`} className="mt-1 block break-all font-mono text-xs text-[#c6f000] underline-offset-4 hover:underline">
-                    {payment.txHash}
-                  </Link>
+            <Link key={payment.id} href={`/tx/${payment.txHash}`} className="block rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#c6f000]">
+              <MaterialCard compact className="transition hover:border-[#c6f000]/50">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500">{outgoing ? "Sent" : "Received"}</p>
+                    <p className="mt-0.5 text-base font-semibold text-[#c6f000]">{formatUsdc(BigInt(payment.amount))} USDC</p>
+                    <p className="truncate text-xs text-zinc-400">
+                      {outgoing ? `To ${shortAddress(payment.recipient)}` : `From ${shortAddress(payment.sender)}`}
+                      {payment.note ? ` · ${payment.note}` : ""}
+                    </p>
+                  </div>
+                  <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-zinc-400" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                    <path d="m9 6 6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
                 </div>
-              </div>
-              <div className="mt-4 flex flex-wrap items-start gap-2">
-                <button
-                  type="button"
-                  onClick={() => toggleArchive(payment.txHash)}
-                  className="rounded-full border border-white/15 px-3 py-1.5 text-xs font-semibold text-white hover:border-[#c6f000]/50"
-                >
-                  {stored ? "Unarchive" : "Archive"}
-                </button>
-                <SendReceipt txHash={payment.txHash} />
-              </div>
-            </MaterialCard>
+              </MaterialCard>
+            </Link>
           );
         })}
       </div>

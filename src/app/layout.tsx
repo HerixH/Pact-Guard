@@ -32,20 +32,19 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className="light" suppressHydrationWarning>
-      <head>
+      <body className={`${display.variable} ${sans.variable} font-sans antialiased`} suppressHydrationWarning>
         <script
+          suppressHydrationWarning
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var dark=localStorage.getItem("pactguard-theme-chosen")==="1"&&localStorage.getItem("pactguard-theme")==="dark";document.documentElement.classList.toggle("light",!dark);var meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.setAttribute("content",dark?"#0b0d0a":"#f6f7f2")}catch(e){}})();`,
+            __html: `(function(){try{window.addEventListener("unhandledrejection",function(event){var reason=event.reason;var message=reason&&(reason.message||String(reason))||"";var stack=reason&&reason.stack||"";if(message.indexOf("websocket error 1006")!==-1&&stack.indexOf("chrome-extension://")!==-1){event.preventDefault();event.stopImmediatePropagation()}},true);var dark=localStorage.getItem("pactguard-theme-chosen")==="1"&&localStorage.getItem("pactguard-theme")==="dark";document.documentElement.classList.toggle("light",!dark);var meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.setAttribute("content",dark?"#0b0d0a":"#f6f7f2")}catch(e){}})();`,
           }}
         />
-      </head>
-      <body className={`${display.variable} ${sans.variable} font-sans antialiased`}>
-        <div className="pointer-events-none fixed inset-0 -z-10 bg-[#0b0d0a]" />
-        <div className="glow pointer-events-none fixed inset-0 -z-10" />
-        <div className="dotfield pointer-events-none fixed inset-0 -z-10" />
-        <div className="vignette pointer-events-none fixed inset-0 -z-10" />
+        <div className="no-print pointer-events-none fixed inset-0 -z-10 bg-[#0b0d0a]" />
+        <div className="glow no-print pointer-events-none fixed inset-0 -z-10" />
+        <div className="dotfield no-print pointer-events-none fixed inset-0 -z-10" />
+        <div className="vignette no-print pointer-events-none fixed inset-0 -z-10" />
         <Providers>
-          <div className="relative z-10 flex min-h-dvh flex-col pb-[calc(4.75rem+env(safe-area-inset-bottom))] md:min-h-screen md:pb-0">
+          <div className="relative z-10 flex min-h-dvh flex-col pb-[calc(4.75rem+env(safe-area-inset-bottom))] md:min-h-screen md:pb-0 print:min-h-0 print:pb-0">
             <Header />
             <div className="flex-1">{children}</div>
             <Footer />

@@ -36,6 +36,8 @@ export type ConfirmedTx = {
   to: string | null;
   amount: bigint | null;
   note: string;
+  blockNumber: string;
+  confirmedAt: number | null;
 };
 
 export type TxLookup = ConfirmedTx | { found: false; hash: string; reason: "invalid" | "missing" };
@@ -52,6 +54,7 @@ export async function confirmTransaction(raw: string): Promise<TxLookup> {
 
   const payment = await prisma.paymentRecord.findUnique({ where: { txHash: hash.toLowerCase() } });
   const note = payment?.note ?? "";
+  const stamp = await chainStamp(receipt);
   const transfer = pickUsdcTransfer(receipt, usdcAddress().toLowerCase());
   const escrow = process.env.NEXT_PUBLIC_ESCROW_ADDRESS?.trim().toLowerCase();
   let escrowTitle = "";
@@ -94,6 +97,7 @@ export async function confirmTransaction(raw: string): Promise<TxLookup> {
       to: null,
       amount: null,
       note,
+      ...stamp,
     };
   }
 
@@ -108,6 +112,7 @@ export async function confirmTransaction(raw: string): Promise<TxLookup> {
       to: escrowTo ?? transfer?.to ?? null,
       amount: escrowAmount ?? transfer?.value ?? null,
       note,
+      ...stamp,
     };
   }
 
@@ -122,6 +127,7 @@ export async function confirmTransaction(raw: string): Promise<TxLookup> {
       to: transfer.to,
       amount: transfer.value,
       note,
+      ...stamp,
     };
   }
 
@@ -135,5 +141,16 @@ export async function confirmTransaction(raw: string): Promise<TxLookup> {
     to: null,
     amount: null,
     note,
+    ...stamp,
   };
+}
+
+async function chainStamp(receipt: TransactionReceipt): Promise<{ blockNumber: string; confirmedAt: number | null }> {
+  const blockNumber = receipt.blockNumber.toString();
+  try {
+    const block = await serverClient().getBlock({ blockNumber: receipt.blockNumber });
+    return { blockNumber, confirmedAt: Number(block.timestamp) };
+  } catch {
+    return { blockNumber, confirmedAt: null };
+  }
 }

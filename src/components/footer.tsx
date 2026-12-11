@@ -30,7 +30,7 @@ const columns = [
 
 export function Footer() {
   return (
-    <footer className="mt-auto hidden border-t border-white/10 md:block">
+    <footer className="no-print mt-auto hidden border-t border-white/10 md:block">
       <div className="mx-auto flex w-full max-w-4xl items-start justify-between gap-10 px-6 py-8">
         <div className="max-w-[220px] shrink-0">
           <Link href="/" className="inline-flex items-center">
