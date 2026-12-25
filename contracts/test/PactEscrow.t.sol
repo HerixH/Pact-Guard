@@ -167,6 +167,44 @@ contract PactEscrowTest is Test {
         escrow.dispute(pactId, 0);
     }
 
+    function test_resubmit_reopensDisputeForClientReview() public {
+        uint256 pactId = _create();
+        vm.prank(freelancer);
+        escrow.submit(pactId, 0, keccak256("first"));
+        vm.prank(client);
+        escrow.dispute(pactId, 0);
+
+        vm.prank(freelancer);
+        escrow.resubmit(pactId, 0, keccak256("fixed"));
+
+        (, , , , , , uint8[] memory statuses, bytes32[] memory hashes) = escrow.getPact(pactId);
+        assertEq(statuses[0], uint8(PactEscrow.MilestoneStatus.Submitted));
+        assertEq(hashes[0], keccak256("fixed"));
+
+        vm.prank(client);
+        escrow.release(pactId, 0);
+        assertEq(token.balanceOf(freelancer), 400e6);
+    }
+
+    function test_revert_resubmitAfterDisputeWindow() public {
+        uint256 pactId = _create();
+        vm.prank(client);
+        escrow.dispute(pactId, 0);
+        vm.warp(block.timestamp + 2 hours);
+        vm.prank(freelancer);
+        vm.expectRevert(PactEscrow.DisputeClosed.selector);
+        escrow.resubmit(pactId, 0, keccak256("late"));
+    }
+
+    function test_revert_clientCannotResubmit() public {
+        uint256 pactId = _create();
+        vm.prank(freelancer);
+        escrow.dispute(pactId, 0);
+        vm.prank(client);
+        vm.expectRevert(PactEscrow.NotFreelancer.selector);
+        escrow.resubmit(pactId, 0, keccak256("fixed"));
+    }
+
     function test_revert_clientCannotSubmit() public {
         uint256 pactId = _create();
         vm.prank(client);

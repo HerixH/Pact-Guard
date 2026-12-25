@@ -32,7 +32,8 @@ export default function AboutPage() {
           disputed by either party.
         </p>
         <p>
-          A dispute freezes that milestone. If nobody acts for 2 hours, the USDC returns to the client. If a funded or submitted milestone
+          A dispute freezes that milestone. While the 2 hour window is open, the freelancer can fix the work and resubmit evidence. The client
+          can then release payment. If nobody acts for 2 hours, the USDC returns to the client. If a funded or submitted milestone
           gets no response for 3 hours, the USDC also returns to the client. Anyone can send that return. This version has no arbitrator and
           no admin key that can move funds.
         </p>

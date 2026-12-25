@@ -26,9 +26,10 @@ export default function TermsPage() {
       <InfoSection title="How escrow works">
         <p>
           The client funds the pact. The freelancer submits evidence. Only the client can release a submitted milestone or refund a milestone
-          that has not been submitted. Either party can dispute a funded or submitted milestone. A dispute freezes it. If nobody acts on a
-          dispute for 2 hours, the USDC returns to the client. If a funded or submitted milestone gets no response for 3 hours, the USDC
-          returns to the client. This version has no arbitrator and no administrator who can take the funds out.
+          that has not been submitted. Either party can dispute a funded or submitted milestone. A dispute freezes it. While the 2 hour window
+          is open, the freelancer can fix the work and resubmit evidence. If nobody acts on a dispute for 2 hours, the USDC returns to the client.
+          If a funded or submitted milestone gets no response for 3 hours, the USDC returns to the client. This version has no arbitrator and no
+          administrator who can take the funds out.
         </p>
         <p>You approve every chain transaction in your own wallet. A transaction that confirms cannot be undone.</p>
       </InfoSection>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { PREVIOUS_ESCROW_ADDRESS } from "@/lib/config";
+import { isUnenforceableEscrow } from "@/lib/config";
 import { timeoutDeadline, timerFace, timerKind } from "@/lib/timeout";
 
 export type PactClockView = {
@@ -99,7 +99,7 @@ export function PactCardTimer({ pactId, statuses, escrow }: { pactId: string; st
     return value === 5 || value === 1 || value === 2;
   });
   if (index < 0) return null;
-  if (escrow && escrow.toLowerCase() === PREVIOUS_ESCROW_ADDRESS.toLowerCase()) return null;
+  if (isUnenforceableEscrow(escrow)) return null;
   if (!clock) {
     return loading ? <p className="mt-3 font-display text-2xl tracking-wide text-[#c6f000]">--:--:--</p> : null;
   }

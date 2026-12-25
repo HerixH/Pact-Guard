@@ -33,4 +33,4 @@ Put the deployed address in `NEXT_PUBLIC_ESCROW_ADDRESS`. Gas comes from a Base 
 
 Agreement text, evidence, and AI reviews live in the local SQLite database. The contract stores the terms hash, evidence hash, balances, and reputation counters.
 
-A dispute freezes that milestone. This version has no arbitrator.
+A dispute freezes that milestone. While the 2 hour window is open, the freelancer can resubmit evidence. This version has no arbitrator.

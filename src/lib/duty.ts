@@ -1,10 +1,22 @@
-export function partyOpen(statuses: ReadonlyArray<bigint | number> | undefined, role: "client" | "freelancer"): boolean {
+export function partyOpen(
+  statuses: ReadonlyArray<bigint | number> | undefined,
+  role: "client" | "freelancer",
+  canResubmit = false,
+): boolean {
   if (!statuses) return false;
-  const waiting = role === "freelancer" ? 1 : 2;
-  return statuses.some((status) => Number(status) === waiting);
+  if (role === "freelancer") {
+    return statuses.some((status) => Number(status) === 1 || (canResubmit && Number(status) === 5));
+  }
+  return statuses.some((status) => Number(status) === 2);
 }
 
-export function duty(status: number, isClient: boolean, isFreelancer: boolean, timeouts = false): string | null {
+export function duty(
+  status: number,
+  isClient: boolean,
+  isFreelancer: boolean,
+  timeouts = false,
+  canResubmit = false,
+): string | null {
   if (isFreelancer && status === 1) {
     return timeouts
       ? "Submit evidence for this milestone. If there is no response for 3 hours, the USDC returns to the client."
@@ -27,8 +39,16 @@ export function duty(status: number, isClient: boolean, isFreelancer: boolean, t
   }
   if (status === 5) {
     if (!timeouts) return "This milestone is frozen on the earlier escrow. That contract cannot return the USDC after a dispute.";
-    if (isClient) return "You cannot release or refund. When the timer ends, the USDC returns to your wallet.";
-    if (isFreelancer) return "You cannot submit. When the timer ends, the USDC returns to the client.";
+    if (isClient) {
+      return canResubmit
+        ? "The freelancer can fix the work and resubmit before the timer ends. You cannot release or refund until then."
+        : "You cannot release or refund. When the timer ends, the USDC returns to your wallet.";
+    }
+    if (isFreelancer) {
+      return canResubmit
+        ? "Fix the work and resubmit evidence before the timer ends. If nobody acts, the USDC returns to the client."
+        : "You cannot submit. When the timer ends, the USDC returns to the client.";
+    }
     return "This milestone is frozen. When the timer ends, the USDC returns to the client.";
   }
   if (timeouts && status === 1) return "Waiting for the freelancer. If there is no response for 3 hours, the USDC returns to the client.";

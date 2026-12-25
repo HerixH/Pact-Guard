@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { baseSepolia } from "viem/chains";
-import { useAccount, usePublicClient, useReadContract, useSignMessage, useSwitchChain, useWriteContract } from "wagmi";
+import { useAccount, usePublicClient, useReadContract, useReadContracts, useSignMessage, useSwitchChain, useWriteContract } from "wagmi";
 import { useQueryClient } from "@tanstack/react-query";
 import { MaterialCard } from "@/components/material-card";
 import { SourceList } from "@/components/source-list";
@@ -12,7 +12,7 @@ import { WalletLabel } from "@/components/wallet-label";
 import { Button, TextArea } from "@/components/ui";
 import { MILESTONE_STATUS, pactEscrowAbi } from "@/lib/abi";
 import { postJson } from "@/lib/client-api";
-import { escrowAddress, isKnownEscrow, previousEscrowAddress, PREVIOUS_ESCROW_ADDRESS, ZERO_ADDRESS } from "@/lib/config";
+import { escrowAddress, escrowCanResubmit, isKnownEscrow, isUnenforceableEscrow, previousEscrowAddresses, ZERO_ADDRESS } from "@/lib/config";
 import { getAddress } from "viem";
 import { errorText } from "@/lib/errors";
 import { sameAddress } from "@/lib/format";
@@ -97,6 +97,7 @@ function packLead(
   isClient: boolean,
   isFreelancer: boolean,
   timeoutReady: boolean,
+  canResubmit: boolean,
 ) {
   const released = countStatus(statuses, 3);
   const refunded = countStatus(statuses, 4);
@@ -123,7 +124,7 @@ function packLead(
   }
 
   const item = statuses
-    .map((status, index) => ({ index, text: duty(Number(status), isClient, isFreelancer, timeoutReady) }))
+    .map((status, index) => ({ index, text: duty(Number(status), isClient, isFreelancer, timeoutReady, canResubmit) }))
     .find((entry) => entry.text);
   if (!item?.text) {
     return { kicker: "Next", text: "Nothing is waiting. Released and refunded milestones stay on the record." };
@@ -139,7 +140,7 @@ export default function PactPage() {
   const { address, chainId } = useAccount();
   const requested = search.get("escrow");
   const preferred = requested && isKnownEscrow(requested) ? getAddress(requested) : escrowAddress();
-  const previous = previousEscrowAddress();
+  const previousList = previousEscrowAddresses();
   const publicClient = usePublicClient();
   const queryClient = useQueryClient();
   const { writeContractAsync } = useWriteContract();
@@ -152,7 +153,7 @@ export default function PactPage() {
   const [busy, setBusy] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [copied, setCopied] = useState(false);
-  const [pending, setPending] = useState<{ action: "submit" | "refund" | "dispute" | "reclaim"; index: number } | null>(null);
+  const [pending, setPending] = useState<{ action: "submit" | "resubmit" | "refund" | "dispute" | "reclaim"; index: number } | null>(null);
   const [declined, setDeclined] = useState<Record<number, boolean>>({});
   const [packOpen, setPackOpen] = useState(true);
   const nowSeconds = useNowSeconds();
@@ -163,16 +164,22 @@ export default function PactPage() {
     args: numeric ? [BigInt(id)] : undefined,
     query: { enabled: Boolean(preferred && numeric) },
   });
-  const fallbackQuery = useReadContract({
-    address: previous ?? ZERO_ADDRESS,
-    abi: pactEscrowAbi,
-    functionName: "getPact",
-    args: numeric ? [BigInt(id)] : undefined,
-    query: { enabled: Boolean(!requested && previous && numeric && preferredQuery.isError) },
+  const fallbackQueries = useReadContracts({
+    contracts: previousList.map((item) => ({
+      address: item,
+      abi: pactEscrowAbi,
+      functionName: "getPact" as const,
+      args: numeric ? ([BigInt(id)] as const) : undefined,
+    })),
+    query: { enabled: Boolean(!requested && previousList.length > 0 && numeric && preferredQuery.isError) },
   });
-  const escrow = fallbackQuery.data ? previous : preferred;
-  const pactQuery = fallbackQuery.data ? fallbackQuery : preferredQuery;
-  const chainPending = pactQuery.isLoading || (!requested && preferredQuery.isError && fallbackQuery.isLoading);
+  const fallbackIndex = fallbackQueries.data?.findIndex((item) => item.result) ?? -1;
+  const fallbackEscrow = fallbackIndex >= 0 ? previousList[fallbackIndex] : undefined;
+  const escrow = fallbackEscrow ?? preferred;
+  const pactQuery = fallbackEscrow
+    ? { data: fallbackQueries.data?.[fallbackIndex]?.result, isLoading: fallbackQueries.isLoading, isError: false }
+    : preferredQuery;
+  const chainPending = pactQuery.isLoading || (!requested && preferredQuery.isError && fallbackQueries.isLoading);
   const { clock, loading: clockLoading } = usePactClock(numeric && pactQuery.data ? id : null, refreshKey, escrow);
 
   useEffect(() => {
@@ -208,7 +215,7 @@ export default function PactPage() {
 
   async function saveEvidence(index: number) {
     if (!address) throw new Error("Connect the freelancer wallet");
-    const text = evidence[index]?.trim();
+    const text = evidence[index]?.trim() || record?.milestones.find((milestone) => milestone.index === index)?.evidenceText?.trim();
     if (!text) throw new Error("Describe the work that was delivered");
     const payload = { pactId: Number(id), escrow, index, evidenceText: text };
     const signed = await signedBody(signMessageAsync, "save-evidence", address, payload);
@@ -216,25 +223,29 @@ export default function PactPage() {
     return evidenceHashOf(text);
   }
 
-  async function submit(index: number) {
+  async function submit(index: number, reopen = false) {
     if (!escrow || !publicClient) return;
     setBusy(true);
     setNotice("");
     try {
       const hash = await saveEvidence(index);
       await ensureChain();
-      setNotice("Submit the evidence hash on Base Sepolia.");
+      setNotice(reopen ? "Resubmit the fixed evidence on Base Sepolia." : "Submit the evidence hash on Base Sepolia.");
       const tx = await writeContractAsync({
         address: escrow,
         abi: pactEscrowAbi,
-        functionName: "submit",
+        functionName: reopen ? "resubmit" : "submit",
         args: [BigInt(id), BigInt(index), hash],
       });
       await publicClient.waitForTransactionReceipt({ hash: tx });
       await afterChain();
       setPending(null);
       setReceiptHash(tx);
-      setNotice("Evidence is on-chain. The client can review it and release this milestone.");
+      setNotice(
+        reopen
+          ? "The fixed evidence is on-chain. The client can review it and release this milestone."
+          : "Evidence is on-chain. The client can review it and release this milestone.",
+      );
     } catch (error) {
       setNotice(errorText(error));
     } finally {
@@ -294,8 +305,8 @@ export default function PactPage() {
     }
   }
 
-  function openPending(action: "submit" | "refund" | "dispute" | "reclaim", index: number) {
-    if (action === "submit" && !evidence[index]?.trim()) {
+  function openPending(action: "submit" | "resubmit" | "refund" | "dispute" | "reclaim", index: number) {
+    if ((action === "submit" || action === "resubmit") && !(evidence[index]?.trim() || record?.milestones.find((milestone) => milestone.index === index)?.evidenceText?.trim())) {
       setPending(null);
       setNotice("Describe the work that was delivered.");
       return;
@@ -346,7 +357,8 @@ export default function PactPage() {
   const isClient = sameAddress(chain?.client, address);
   const isFreelancer = sameAddress(chain?.freelancer, address);
   const timeoutReady = Boolean(clock?.enforceable);
-  const earlierEscrow = Boolean(escrow && escrow.toLowerCase() === PREVIOUS_ESCROW_ADDRESS.toLowerCase());
+  const earlierEscrow = isUnenforceableEscrow(escrow);
+  const canResubmit = escrowCanResubmit(escrow);
   const disputedNow = Boolean(chain?.statuses.some((status) => Number(status) === 5));
   const activeIndex = chain?.statuses.findIndex((status) => {
     const value = Number(status);
@@ -355,9 +367,13 @@ export default function PactPage() {
   const roleLine = !chain || !address
     ? null
     : disputedNow && isClient
-      ? "You are the client. This dispute locks release and refund until the timer ends."
+      ? canResubmit
+        ? "You are the client. The freelancer can resubmit before the timer ends. Release stays locked until then."
+        : "You are the client. This dispute locks release and refund until the timer ends."
       : disputedNow && isFreelancer
-        ? "You are the freelancer. This dispute locks submit until the timer ends."
+        ? canResubmit
+          ? "You are the freelancer. Fix the work and resubmit evidence before the timer ends."
+          : "You are the freelancer. This dispute locks submit until the timer ends."
         : isClient
           ? "You are the client. You release or refund."
           : isFreelancer
@@ -389,14 +405,14 @@ export default function PactPage() {
       {roleLine ? (
         <p className="mt-3 text-sm font-semibold text-[#c6f000]">{roleLine}</p>
       ) : null}
-      {escrow && (pactQuery.isLoading || (!requested && preferredQuery.isError && fallbackQuery.isLoading)) ? <p className="mt-6 text-sm text-zinc-400">Reading Base Sepolia…</p> : null}
+      {escrow && (pactQuery.isLoading || (!requested && preferredQuery.isError && fallbackQueries.isLoading)) ? <p className="mt-6 text-sm text-zinc-400">Reading Base Sepolia…</p> : null}
 
       {!escrow ? (
         <MaterialCard className="mt-6">
           <p className="text-sm text-zinc-300">Deploy the contract and set NEXT_PUBLIC_ESCROW_ADDRESS to read this pact from Base Sepolia.</p>
         </MaterialCard>
       ) : null}
-      {escrow && preferredQuery.isError && (Boolean(requested) || !previous || fallbackQuery.isError) ? (
+      {escrow && preferredQuery.isError && (Boolean(requested) || previousList.length === 0 || (!fallbackQueries.isLoading && fallbackIndex < 0)) ? (
         <MaterialCard className="mt-6">
           <p className="text-sm text-zinc-300">No pact with this id is on the configured contract.</p>
         </MaterialCard>
@@ -410,7 +426,7 @@ export default function PactPage() {
             const awaiting = countStatus(chain.statuses, 2);
             const funded = countStatus(chain.statuses, 1);
             const disputed = countStatus(chain.statuses, 5);
-            const lead = packLead(chain.statuses, chain.amounts, isClient, isFreelancer, timeoutReady);
+            const lead = packLead(chain.statuses, chain.amounts, isClient, isFreelancer, timeoutReady, canResubmit);
             return (
               <>
           <div className="flex items-start justify-between gap-3">
@@ -473,7 +489,7 @@ export default function PactPage() {
                   <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-500">Freelancer</p>
                   <p className="mt-1.5 text-sm text-white">
                     <WalletLabel address={chain.freelancer} savedName={record?.freelancerName} />
-                    {partyOpen(chain.statuses, "freelancer") ? <span className="ml-2 rounded-full bg-[#c6f000]/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#c6f000]">Open</span> : null}
+                    {partyOpen(chain.statuses, "freelancer", canResubmit) ? <span className="ml-2 rounded-full bg-[#c6f000]/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#c6f000]">Open</span> : null}
                   </p>
                   {record?.freelancerEmail ? <p className="mt-1 break-all text-xs text-zinc-400">{record.freelancerEmail}</p> : null}
                 </div>
@@ -512,18 +528,36 @@ export default function PactPage() {
                         connected={Boolean(address)}
                         isClient={isClient}
                         isFreelancer={isFreelancer}
+                        canResubmit={canResubmit}
                         busy={busy}
                         hidden={pending?.index === index}
                         onReclaim={() => openPending("reclaim", index)}
                       />
                     ) : null}
+                    {isFreelancer && canResubmit && status === 5 && !timedOut && pending?.index !== index ? (
+                      <div className="mt-4 grid gap-3">
+                        <TextArea
+                          label="Fixed evidence"
+                          value={evidence[index] ?? stored?.evidenceText ?? ""}
+                          placeholder="What you fixed, and the new links or files."
+                          onChange={(event) => setEvidence((current) => ({ ...current, [index]: event.target.value }))}
+                        />
+                        <Button disabled={busy} onClick={() => openPending("resubmit", index)}>
+                          Review resubmission
+                        </Button>
+                      </div>
+                    ) : null}
                     {status === 5 && pending?.index === index ? (
                       <ActionReview
                         action={pending.action}
                         amount={formatUsdc(amount)}
+                        evidenceText={pending.action === "resubmit" ? evidence[index]?.trim() || stored?.evidenceText : stored?.evidenceText}
                         busy={busy}
                         isClient={isClient}
-                        onConfirm={() => void act("reclaim", index)}
+                        onConfirm={() => {
+                          if (pending.action === "resubmit") void submit(index, true);
+                          else void act("reclaim", index);
+                        }}
                         onBack={() => setPending(null)}
                       />
                     ) : null}
@@ -657,7 +691,7 @@ export default function PactPage() {
                         evidenceText={pending.action === "submit" ? evidence[index]?.trim() : stored?.evidenceText}
                         busy={busy}
                         onConfirm={() => {
-                          if (pending.action === "submit") void submit(index);
+                          if (pending.action === "submit" || pending.action === "resubmit") void submit(index, pending.action === "resubmit");
                           else void act(pending.action, index);
                         }}
                         onBack={() => setPending(null)}
@@ -687,19 +721,27 @@ export default function PactPage() {
                     connected={Boolean(address)}
                     isClient={isClient}
                     isFreelancer={isFreelancer}
+                    canResubmit={canResubmit}
                     busy={busy}
                     hidden={pending?.index === index}
                     onReclaim={() => openPending("reclaim", index)}
                   />
                 );
               })}
+              {isFreelancer && canResubmit && chain.statuses.some((status) => Number(status) === 5) && pending?.action !== "resubmit" ? (
+                <p className="text-sm leading-6 text-zinc-400">Open the pack to fix the work and resubmit evidence before the timer ends.</p>
+              ) : null}
               {pending && Number(chain.statuses[pending.index]) === 5 ? (
                 <ActionReview
                   action={pending.action}
                   amount={formatUsdc(chain.amounts[pending.index] ?? 0n)}
+                  evidenceText={pending.action === "resubmit" ? evidence[pending.index]?.trim() : undefined}
                   busy={busy}
                   isClient={isClient}
-                  onConfirm={() => void act("reclaim", pending.index)}
+                  onConfirm={() => {
+                    if (pending.action === "resubmit") void submit(pending.index, true);
+                    else void act("reclaim", pending.index);
+                  }}
                   onBack={() => setPending(null)}
                 />
               ) : null}
@@ -729,7 +771,7 @@ function ActionReview({
   onConfirm,
   onBack,
 }: {
-  action: "submit" | "refund" | "dispute" | "reclaim";
+  action: "submit" | "resubmit" | "refund" | "dispute" | "reclaim";
   amount: string;
   evidenceText?: string | null;
   busy: boolean;
@@ -742,6 +784,11 @@ function ActionReview({
       label: "Ready to submit",
       body: "This evidence is hashed and written to Base Sepolia. v0.1 does not replace it after you confirm.",
       confirm: "Confirm and submit",
+    },
+    resubmit: {
+      label: "Ready to resubmit",
+      body: "This replaces the evidence hash and puts the milestone back in review. The client can then release payment.",
+      confirm: "Confirm and resubmit",
     },
     refund: {
       label: "Ready to refund",
@@ -766,7 +813,7 @@ function ActionReview({
     <div className={`mt-4 rounded-2xl border bg-black/40 p-3 sm:p-4 ${action === "dispute" ? "border-orange-300/40" : "border-[#c6f000]/50"}`}>
       <p className={`text-xs font-semibold uppercase tracking-[0.16em] ${action === "dispute" ? "text-orange-200" : "text-[#c6f000]"}`}>{copy.label}</p>
       <p className="mt-2 text-sm leading-6 text-zinc-300">{copy.body}</p>
-      {action === "submit" && evidenceText ? (
+      {(action === "submit" || action === "resubmit") && evidenceText ? (
         <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-zinc-200">{evidenceText}</p>
       ) : null}
       <div className="mt-4 grid gap-2">
@@ -781,16 +828,20 @@ function ActionReview({
   );
 }
 
-function disputeActionText(amount: string, timedOut: boolean, isClient: boolean, isFreelancer: boolean) {
+function disputeActionText(amount: string, timedOut: boolean, isClient: boolean, isFreelancer: boolean, canResubmit: boolean) {
   if (isClient) {
     return timedOut
       ? `The waiting time has ended. Return ${amount} USDC to your wallet.`
-      : `You cannot release or refund while this dispute is open. When the timer ends, ${amount} USDC returns to your wallet.`;
+      : canResubmit
+        ? `The freelancer can fix the work and resubmit before the timer ends. You cannot release or refund until then. If nobody acts, ${amount} USDC returns to your wallet.`
+        : `You cannot release or refund while this dispute is open. When the timer ends, ${amount} USDC returns to your wallet.`;
   }
   if (isFreelancer) {
     return timedOut
       ? `The waiting time has ended. Return ${amount} USDC to the client.`
-      : `You cannot submit while this dispute is open. When the timer ends, ${amount} USDC returns to the client.`;
+      : canResubmit
+        ? `Fix the work and resubmit evidence before the timer ends. If nobody acts, ${amount} USDC returns to the client.`
+        : `You cannot submit while this dispute is open. When the timer ends, ${amount} USDC returns to the client.`;
   }
   return timedOut
     ? `The waiting time has ended. Return ${amount} USDC to the client.`
@@ -812,6 +863,7 @@ function DisputeAction({
   connected,
   isClient,
   isFreelancer,
+  canResubmit,
   busy,
   hidden,
   onReclaim,
@@ -823,6 +875,7 @@ function DisputeAction({
   connected: boolean;
   isClient: boolean;
   isFreelancer: boolean;
+  canResubmit: boolean;
   busy: boolean;
   hidden: boolean;
   onReclaim: () => void;
@@ -834,7 +887,7 @@ function DisputeAction({
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-orange-200">Dispute action</p>
         <p className="mt-2 text-sm leading-6 text-zinc-300">
           {clockPending
-            ? disputeActionText(amount, false, isClient, isFreelancer)
+            ? disputeActionText(amount, false, isClient, isFreelancer, canResubmit)
             : "This milestone is frozen on the earlier escrow. That contract cannot return the USDC after a dispute."}
         </p>
       </div>
@@ -843,7 +896,7 @@ function DisputeAction({
   return (
     <div className="mt-4 rounded-2xl border border-orange-300/40 bg-black/40 p-3 sm:p-4">
       <p className="text-xs font-semibold uppercase tracking-[0.16em] text-orange-200">Dispute action</p>
-      <p className="mt-2 text-sm leading-6 text-zinc-300">{disputeActionText(amount, timedOut, isClient, isFreelancer)}</p>
+      <p className="mt-2 text-sm leading-6 text-zinc-300">{disputeActionText(amount, timedOut, isClient, isFreelancer, canResubmit)}</p>
       {timedOut ? (
         connected ? (
           <Button className="mt-3" disabled={busy} onClick={onReclaim}>

@@ -8,8 +8,9 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 /// @title PactEscrow
 /// @notice Milestone escrow for one ERC-20 (Base Sepolia USDC in production).
 ///         The client funds every milestone up front. Only the client can release
-///         a submitted milestone. A dispute freezes that milestone. If the waiting
-///         party does not act, anyone can return that milestone to the client.
+///         a submitted milestone. A dispute freezes that milestone. The freelancer
+///         can resubmit evidence while the dispute window is open. If nobody acts,
+///         anyone can return that milestone to the client.
 contract PactEscrow is ReentrancyGuard {
     using SafeERC20 for IERC20;
 
@@ -61,6 +62,7 @@ contract PactEscrow is ReentrancyGuard {
     error EmptyEvidence();
     error TimeoutOpen();
     error ClockClosed();
+    error DisputeClosed();
 
     event PactCreated(
         uint256 indexed pactId,
@@ -176,6 +178,23 @@ contract PactEscrow is ReentrancyGuard {
         milestone.status = MilestoneStatus.Disputed;
         milestone.waitingSince = uint64(block.timestamp);
         emit MilestoneDisputed(pactId, index, msg.sender);
+    }
+
+    /// @notice Lets the freelancer fix the work and put the milestone back in review.
+    ///         Only while the 2 hour dispute window is still open.
+    function resubmit(uint256 pactId, uint256 index, bytes32 evidenceHash) external {
+        Pact storage pact = _existing(pactId);
+        if (msg.sender != pact.freelancer) revert NotFreelancer();
+        if (evidenceHash == bytes32(0)) revert EmptyEvidence();
+        Milestone storage milestone = _milestone(pactId, index);
+        if (milestone.status != MilestoneStatus.Disputed) revert BadStatus();
+        uint64 started = milestone.waitingSince;
+        if (started == 0) revert ClockClosed();
+        if (block.timestamp >= uint256(started) + DISPUTE_WINDOW) revert DisputeClosed();
+        milestone.status = MilestoneStatus.Submitted;
+        milestone.evidenceHash = evidenceHash;
+        milestone.waitingSince = uint64(block.timestamp);
+        emit MilestoneSubmitted(pactId, index, evidenceHash);
     }
 
     /// @notice Returns a timed-out milestone to the client. Anyone may call this.

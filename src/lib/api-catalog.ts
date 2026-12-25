@@ -61,7 +61,7 @@ export const apiCatalog = {
       method: "POST",
       path: "/api/pacts/:id/evidence",
       auth: "save-evidence",
-      detail: "Save evidence text before it is submitted on-chain.",
+      detail: "Save evidence text before it is submitted on-chain, or while a dispute is still open on the current escrow.",
       body: "index, evidenceText, wallet, nonce, signature. Hash {pactId, index, evidenceText}. pactId comes from the URL.",
       returns: "{ ok, evidenceHash, mailed }.",
     },

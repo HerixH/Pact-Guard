@@ -3,7 +3,7 @@ import { getAddress } from "viem";
 import { z } from "zod";
 import { assertSignature } from "@/lib/auth";
 import { readPact } from "@/lib/chain";
-import { pactHref } from "@/lib/config";
+import { escrowCanResubmit, pactHref } from "@/lib/config";
 import { toErrorResponse } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
 import { originFrom, sendMail } from "@/lib/mail";
@@ -30,7 +30,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     const escrow = chain.escrow.toLowerCase();
     if (getAddress(signer) !== chain.freelancer) throw new Error("Only the freelancer can submit evidence");
     if (body.index >= chain.statuses.length) throw new Error("Unknown milestone");
-    if (Number(chain.statuses[body.index]) !== 1) throw new Error("Evidence can only be saved before the milestone is submitted");
+    const status = Number(chain.statuses[body.index]);
+    const disputedFix = status === 5 && escrowCanResubmit(chain.escrow);
+    if (status !== 1 && !disputedFix) throw new Error("Evidence can only be saved before the milestone is submitted, or while a dispute is still open");
 
     const pact = await prisma.pactRecord.findUnique({ where: { escrow_id: { escrow, id: pactId } } });
     if (!pact) throw new Error("Save the agreement text before submitting evidence");

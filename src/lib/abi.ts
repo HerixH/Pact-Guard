@@ -58,6 +58,17 @@ export const pactEscrowAbi = [
   },
   {
     type: "function",
+    name: "resubmit",
+    stateMutability: "nonpayable",
+    inputs: [
+      { name: "pactId", type: "uint256" },
+      { name: "index", type: "uint256" },
+      { name: "evidenceHash", type: "bytes32" },
+    ],
+    outputs: [],
+  },
+  {
+    type: "function",
     name: "reclaim",
     stateMutability: "nonpayable",
     inputs: [
@@ -187,6 +198,7 @@ export const pactEscrowAbi = [
   { type: "error", name: "EmptyEvidence", inputs: [] },
   { type: "error", name: "TimeoutOpen", inputs: [] },
   { type: "error", name: "ClockClosed", inputs: [] },
+  { type: "error", name: "DisputeClosed", inputs: [] },
 ] as const;
 
 export const MILESTONE_STATUS = ["None", "Funded", "Submitted", "Released", "Refunded", "Disputed"] as const;

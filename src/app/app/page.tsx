@@ -10,7 +10,7 @@ import { WalletButton } from "@/components/wallet-button";
 import { CardClose, CardOpen } from "@/components/card-close";
 import { Button, Field, IconBadge } from "@/components/ui";
 import { MILESTONE_STATUS, pactEscrowAbi } from "@/lib/abi";
-import { escrowAddress, knownEscrowAddresses, pactHref, PREVIOUS_ESCROW_ADDRESS, usdcAddress, ZERO_ADDRESS } from "@/lib/config";
+import { escrowAddress, escrowCanResubmit, isUnenforceableEscrow, knownEscrowAddresses, pactHref, usdcAddress, ZERO_ADDRESS } from "@/lib/config";
 import { ProfileCard } from "@/components/profile-card";
 import { WalletLabel } from "@/components/wallet-label";
 import { sameAddress, partyLine } from "@/lib/format";
@@ -294,7 +294,7 @@ function PactList({
       const value = Number(status);
       return value === 3 || value === 4;
     });
-    const stale = item.escrow.toLowerCase() === PREVIOUS_ESCROW_ADDRESS.toLowerCase() && disputed;
+    const stale = isUnenforceableEscrow(item.escrow) && disputed;
     const closed = settled || stale;
     return { id, escrow: item.escrow, row, title, role, counterparty, statuses, disputed, closed };
   });
@@ -422,13 +422,13 @@ function PactRow({ item }: { item: PactRowItem }) {
   const isClient = item.role === "Client";
   const next = item.row?.statuses
     .map((status, milestoneIndex) => {
-      const text = duty(Number(status), isClient, !isClient, item.escrow.toLowerCase() !== PREVIOUS_ESCROW_ADDRESS.toLowerCase());
+      const text = duty(Number(status), isClient, !isClient, !isUnenforceableEscrow(item.escrow), escrowCanResubmit(item.escrow));
       return text ? `Milestone ${milestoneIndex + 1}: ${text}` : null;
     })
     .find((text) => text && !text.includes("Waiting"));
   const waiting = item.row?.statuses
     .map((status, milestoneIndex) => {
-      const text = duty(Number(status), isClient, !isClient, item.escrow.toLowerCase() !== PREVIOUS_ESCROW_ADDRESS.toLowerCase());
+      const text = duty(Number(status), isClient, !isClient, !isUnenforceableEscrow(item.escrow), escrowCanResubmit(item.escrow));
       return text ? `Milestone ${milestoneIndex + 1}: ${text}` : null;
     })
     .find(Boolean);
@@ -448,7 +448,7 @@ function PactRow({ item }: { item: PactRowItem }) {
             {item.counterparty ? (
               <p className="mt-0.5 truncate text-xs text-zinc-400">
                 {item.role === "Client" ? "Freelancer" : "Client"} {item.counterparty}
-                {partyOpen(item.row?.statuses, item.role === "Client" ? "freelancer" : "client") ? (
+                {partyOpen(item.row?.statuses, item.role === "Client" ? "freelancer" : "client", escrowCanResubmit(item.escrow)) ? (
                   <span className="ml-2 rounded-full bg-[#c6f000]/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#c6f000]">Open</span>
                 ) : null}
               </p>
