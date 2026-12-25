@@ -5,7 +5,7 @@ export function CardClose({ onClose }: { onClose: () => void }) {
     <button
       type="button"
       aria-label="Close"
-      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/15 text-white"
+      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/15 text-white sm:h-11 sm:w-11"
       onClick={onClose}
     >
       <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
@@ -19,7 +19,7 @@ export function CardOpen({ label, onOpen, home = true }: { label: string; onOpen
   const openButton = (
     <button
       type="button"
-      className="rounded-2xl border border-[#c6f000]/50 px-4 py-4 text-sm font-semibold text-[#c6f000]"
+      className="rounded-2xl border border-[#c6f000]/50 px-4 py-3 text-sm font-semibold text-[#c6f000]"
       onClick={onOpen}
     >
       {label}
@@ -29,7 +29,7 @@ export function CardOpen({ label, onOpen, home = true }: { label: string; onOpen
     return (
       <button
         type="button"
-        className="mt-4 w-full rounded-2xl border border-[#c6f000]/50 px-4 py-4 text-sm font-semibold text-[#c6f000]"
+        className="mt-4 w-full rounded-2xl border border-[#c6f000]/50 px-4 py-3 text-sm font-semibold text-[#c6f000]"
         onClick={onOpen}
       >
         {label}

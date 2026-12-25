@@ -151,6 +151,18 @@ html.light .text-orange-200 {
   color: #c2410c;
 }
 
+html.light .text-amber-200 {
+  color: #b45309;
+}
+
+html.light .text-red-300 {
+  color: #b91c1c;
+}
+
+html.light .bg-orange-400\/10 {
+  background-color: rgba(194, 65, 12, 0.1);
+}
+
 html.light .dotfield {
   background-image: radial-gradient(rgba(76, 115, 0, 0.16) 1px, transparent 1px);
 }

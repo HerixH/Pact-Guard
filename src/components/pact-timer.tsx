@@ -82,7 +82,7 @@ export function PactTimer({
   return (
     <div className={compact ? "mt-3" : "rounded-2xl border border-[#c6f000]/40 bg-black/30 px-4 py-3"}>
       <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-500">{timerKind(status)}</p>
-      <p className={`mt-1 font-display tracking-wide text-[#c6f000] ${compact ? "text-2xl" : "text-3xl"}`}>
+      <p className={`mt-1 font-display tracking-wide text-[#c6f000] ${compact ? "text-2xl" : "text-2xl sm:text-3xl"}`}>
         {nowSeconds === null ? "--:--:--" : timerFace(deadline, nowSeconds)}
       </p>
       {compact ? null : <p className="mt-1 text-xs leading-5 text-zinc-400">{note}</p>}

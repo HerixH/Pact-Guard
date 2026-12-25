@@ -60,15 +60,15 @@ export default async function HomePage() {
       </section>
 
       <section className="mx-auto mt-10 max-w-6xl px-4 sm:px-5 md:mt-14">
-        <nav aria-label="Products" className="mb-6 flex flex-wrap justify-center gap-3">
+        <nav aria-label="Products" className="mb-6 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:justify-center sm:gap-3">
           {products.map((product) =>
             "href" in product ? (
               <Link
                 key={product.name}
                 href={product.href}
-                className="flex w-full min-h-36 flex-col items-center justify-center gap-3 rounded-2xl border border-white/10 bg-[#141816] px-4 py-6 text-center font-display text-5xl uppercase leading-none text-[#c6f000] sm:w-[calc(50%-0.375rem)] sm:min-h-44 sm:text-4xl lg:w-[calc((100%-1.5rem)/3)]"
+                className="flex min-h-24 flex-col items-center justify-center gap-2 rounded-2xl border border-white/10 bg-[#141816] px-2 py-4 text-center font-display text-xl uppercase leading-none text-[#c6f000] sm:min-h-36 sm:w-[calc(50%-0.375rem)] sm:gap-3 sm:px-4 sm:py-6 sm:text-4xl lg:min-h-44 lg:w-[calc((100%-1.5rem)/3)]"
               >
-                <Mark className="h-16 w-16 sm:h-20 sm:w-20" />
+                <Mark className="h-8 w-8 sm:h-16 sm:w-16 lg:h-20 lg:w-20" />
                 {product.name.replace("PactGuard ", "")}
               </Link>
             ) : null,
@@ -78,21 +78,21 @@ export default async function HomePage() {
         <MaterialCard>
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-500">Agreement</p>
           <p className="mt-1 text-lg font-semibold text-white">AI structures the deal</p>
-          <div className="py-8">
+          <div className="py-4 sm:py-8">
             <IconBadge>
               <DocumentIcon />
             </IconBadge>
-            <p className="mt-4 text-center text-sm text-zinc-400">A brief becomes milestones with acceptance criteria.</p>
+            <p className="mt-3 text-center text-sm text-zinc-400 sm:mt-4">A brief becomes milestones with acceptance criteria.</p>
           </div>
         </MaterialCard>
         <MaterialCard highlight>
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-400">Escrow</p>
           <p className="mt-1 text-lg font-semibold text-white">Stablecoins stay locked</p>
-          <div className="py-8">
+          <div className="py-4 sm:py-8">
             <IconBadge>
-              <Mark className="h-10 w-10" />
+              <Mark className="h-8 w-8 sm:h-10 sm:w-10" />
             </IconBadge>
-            <p className="mt-4 text-center text-sm text-zinc-300">
+            <p className="mt-3 text-center text-sm text-zinc-300 sm:mt-4">
               Testnet USDC sits in the contract until the client releases a milestone.
             </p>
           </div>
@@ -103,11 +103,11 @@ export default async function HomePage() {
         <MaterialCard>
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-500">Release</p>
           <p className="mt-1 text-lg font-semibold text-white">Client approves payment</p>
-          <div className="py-8">
+          <div className="py-4 sm:py-8">
             <IconBadge>
               <NodesIcon />
             </IconBadge>
-            <p className="mt-4 text-center text-sm text-zinc-400">PactGuard asks if the work was delivered. Agreeing releases it from your wallet.</p>
+            <p className="mt-3 text-center text-sm text-zinc-400 sm:mt-4">PactGuard asks if the work was delivered. Agreeing releases it from your wallet.</p>
           </div>
         </MaterialCard>
         </div>

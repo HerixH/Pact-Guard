@@ -26,7 +26,7 @@ const tone: Record<RiskReport["level"], string> = {
 };
 
 export default function RiskPage() {
-  const { address, isConnected } = useAccount();
+  const { address } = useAccount();
   const { signMessageAsync } = useSignMessage();
   const [subject, setSubject] = useState("");
   const [busy, setBusy] = useState(false);
@@ -63,7 +63,7 @@ export default function RiskPage() {
         PactGuard reads a wallet or a transaction on Base Sepolia, including activity outside a pact. When Exa is configured, it also reads public pages that name the wallet. Each hash opens on Basescan. The result is advisory. It never moves USDC and it cannot freeze an address.
       </p>
 
-      {!isConnected || !address ? (
+      {!address ? (
         <MaterialCard className="mt-8">
           <p className="text-lg font-semibold text-white">Connect a wallet</p>
           <p className="mt-2 text-sm leading-6 text-zinc-400">Your wallet signs the request. It does not pay anything.</p>

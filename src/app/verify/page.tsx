@@ -30,7 +30,7 @@ type Verification = {
 };
 
 export default function VerifyPage() {
-  const { address, isConnected } = useAccount();
+  const { address } = useAccount();
   const { signMessageAsync } = useSignMessage();
   const [title, setTitle] = useState("");
   const [criteria, setCriteria] = useState("");
@@ -83,7 +83,7 @@ export default function VerifyPage() {
         PactGuard reads a deliverable against the criteria. Linked pages are read when Exa is configured. The review is advisory. It never moves USDC.
       </p>
 
-      {!isConnected || !address ? (
+      {!address ? (
         <MaterialCard className="mt-8">
           <p className="text-lg font-semibold text-white">Connect a wallet</p>
           <p className="mt-2 text-sm leading-6 text-zinc-400">Your wallet signs the request. It does not pay anything.</p>

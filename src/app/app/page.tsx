@@ -7,6 +7,7 @@ import { useAccount, useReadContract, useReadContracts } from "wagmi";
 import { Mark } from "@/components/mark";
 import { MaterialCard } from "@/components/material-card";
 import { WalletButton } from "@/components/wallet-button";
+import { CardClose, CardOpen } from "@/components/card-close";
 import { Button, Field, IconBadge } from "@/components/ui";
 import { MILESTONE_STATUS, pactEscrowAbi } from "@/lib/abi";
 import { escrowAddress, knownEscrowAddresses, pactHref, PREVIOUS_ESCROW_ADDRESS, usdcAddress, ZERO_ADDRESS } from "@/lib/config";
@@ -30,11 +31,13 @@ type StoredPact = {
 };
 
 export default function AppHomePage() {
-  const { address, isConnected } = useAccount();
+  const { address } = useAccount();
   const escrow = escrowAddress();
   const token = usdcAddress();
   const [records, setRecords] = useState<StoredPact[]>([]);
   const [listOpen, setListOpen] = useState(true);
+  const [closedOpen, setClosedOpen] = useState(false);
+  const [reputationOpen, setReputationOpen] = useState(true);
   const [draft, setDraft] = useState("");
   const [query, setQuery] = useState("");
   const [filterOpen, setFilterOpen] = useState(false);
@@ -103,7 +106,7 @@ export default function AppHomePage() {
     };
   }, [address]);
 
-  if (!isConnected || !address) {
+  if (!address) {
     return (
       <main className="mx-auto max-w-5xl px-4 pt-8 pb-16 text-center sm:px-5 md:pt-16 md:pb-20">
         <h1 className="font-display text-[clamp(3rem,14vw,6rem)] uppercase leading-none text-white">Connect</h1>
@@ -115,25 +118,25 @@ export default function AppHomePage() {
           <MaterialCard>
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-500">Wallet</p>
             <p className="mt-1 text-lg font-semibold">Browser wallet</p>
-            <div className="py-8">
+            <div className="py-4 sm:py-8">
               <IconBadge>
-                <svg viewBox="0 0 24 24" className="h-9 w-9" fill="none" stroke="currentColor" strokeWidth="1.6">
+                <svg viewBox="0 0 24 24" className="h-7 w-7 sm:h-9 sm:w-9" fill="none" stroke="currentColor" strokeWidth="1.6">
                   <rect x="3" y="6" width="18" height="12" rx="2" />
                   <path d="M3 10h18" />
                 </svg>
               </IconBadge>
-              <p className="mt-4 text-center text-sm text-zinc-400">Use the wallet that will act as client or freelancer.</p>
+              <p className="mt-3 text-center text-sm text-zinc-400 sm:mt-4">Use the wallet that will act as client or freelancer.</p>
             </div>
             <WalletButton className="w-full" />
           </MaterialCard>
           <MaterialCard highlight>
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-400">What stays locked</p>
             <p className="mt-1 text-lg font-semibold">Milestone USDC</p>
-            <div className="py-8">
+            <div className="py-4 sm:py-8">
               <IconBadge>
-                <Mark className="h-10 w-10" />
+                <Mark className="h-8 w-8 sm:h-10 sm:w-10" />
               </IconBadge>
-              <p className="mt-4 text-center text-sm text-zinc-300">
+              <p className="mt-3 text-center text-sm text-zinc-300 sm:mt-4">
                 Funds leave escrow when the client releases or refunds, or when a dispute or a missing response times out and the USDC returns to the client.
               </p>
             </div>
@@ -146,15 +149,15 @@ export default function AppHomePage() {
   const stored = new Map(records.map((record) => [`${record.escrow}:${record.id}`, record]));
 
   return (
-    <main className="mx-auto max-w-6xl px-4 pt-8 pb-16 sm:px-5 md:pb-20">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <main className="mx-auto max-w-6xl px-4 pt-5 pb-16 sm:px-5 sm:pt-8 md:pb-20">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
         <div className="min-w-0">
-          <h1 className="font-display text-[clamp(2.5rem,10vw,4.5rem)] uppercase leading-none text-white">Agreements</h1>
+          <h1 className="font-display text-[clamp(2rem,9vw,4.5rem)] uppercase leading-none text-white">Agreements</h1>
           <p className="mt-3 break-words text-sm text-zinc-400">
             <WalletLabel address={address} /> · {balance.data !== undefined ? `${formatUsdc(balance.data)} USDC` : "Reading USDC balance"} · Base Sepolia
           </p>
         </div>
-        <Link href="/app/new" className="rounded-xl bg-[#c6f000] px-4 py-3 text-center text-sm font-semibold text-black sm:shrink-0">
+        <Link href="/app/new" className="rounded-xl bg-[#c6f000] px-4 py-2.5 text-center text-sm font-semibold text-black sm:shrink-0 sm:py-3">
           New pact
         </Link>
       </div>
@@ -167,25 +170,30 @@ export default function AppHomePage() {
             Deploy PactEscrow to Base Sepolia and set NEXT_PUBLIC_ESCROW_ADDRESS. The agreement form is still available so you can review the flow.
           </p>
         </MaterialCard>
-      ) : (
-        <MaterialCard highlight className="mt-8">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-400">On-chain reputation</p>
-          <div className="mt-4 grid gap-6 sm:grid-cols-2">
+      ) : reputationOpen ? (
+        <MaterialCard highlight className="mt-4 sm:mt-8">
+          <div className="flex items-start justify-between gap-3">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-400">On-chain reputation</p>
+            <CardClose onClose={() => setReputationOpen(false)} />
+          </div>
+          <div className="mt-3 grid gap-3 sm:mt-4 sm:grid-cols-2 sm:gap-6">
             <div>
-              <p className="font-display text-3xl text-white sm:text-4xl">{releasedCount.data?.toString() ?? "0"}</p>
+              <p className="font-display text-2xl text-white sm:text-4xl">{releasedCount.data?.toString() ?? "0"}</p>
               <p className="mt-1 text-sm text-zinc-400">Milestones released to this wallet</p>
             </div>
             <div>
-              <p className="break-all font-display text-3xl text-[#c6f000] sm:text-4xl">{formatUsdc(releasedVolume.data ?? 0n)}</p>
+              <p className="break-all font-display text-2xl text-[#c6f000] sm:text-4xl">{formatUsdc(releasedVolume.data ?? 0n)}</p>
               <p className="mt-1 text-sm text-zinc-400">USDC volume released to this wallet</p>
             </div>
           </div>
           {address ? (
-            <Link href={`/reputation?wallet=${address}`} className="mt-5 inline-flex text-sm font-semibold text-[#c6f000]">
+            <Link href={`/reputation?wallet=${address}`} className="mt-3 inline-flex text-sm font-semibold text-[#c6f000] sm:mt-5">
               Open the portable record
             </Link>
           ) : null}
         </MaterialCard>
+      ) : (
+        <CardOpen home={false} label="Open reputation" onOpen={() => setReputationOpen(true)} />
       )}
 
       <PactList
@@ -196,6 +204,7 @@ export default function AppHomePage() {
         details={details.data}
         stored={stored}
         listOpen={listOpen}
+        closedOpen={closedOpen}
         draft={draft}
         query={query}
         filterOpen={filterOpen}
@@ -211,6 +220,7 @@ export default function AppHomePage() {
           setListOpen(true);
         }}
         onToggleList={() => setListOpen((value) => !value)}
+        onToggleClosed={() => setClosedOpen((value) => !value)}
       />
     </main>
   );
@@ -233,6 +243,7 @@ function PactList({
   details,
   stored,
   listOpen,
+  closedOpen,
   draft,
   query,
   filterOpen,
@@ -242,6 +253,7 @@ function PactList({
   onToggleFilter,
   onFilter,
   onToggleList,
+  onToggleClosed,
 }: {
   address: `0x${string}`;
   escrowReady: boolean;
@@ -250,6 +262,7 @@ function PactList({
   details: readonly { result?: unknown }[] | undefined;
   stored: Map<string, StoredPact>;
   listOpen: boolean;
+  closedOpen: boolean;
   draft: string;
   query: string;
   filterOpen: boolean;
@@ -259,6 +272,7 @@ function PactList({
   onToggleFilter: () => void;
   onFilter: (value: PactFilter) => void;
   onToggleList: () => void;
+  onToggleClosed: () => void;
 }) {
   const needle = query.trim().toLowerCase();
   const rows = refs.map((item, index) => {
@@ -274,7 +288,11 @@ function PactList({
         : partyLine(record?.clientName, row?.client ?? record?.client ?? "");
     const statuses = row?.statuses.map((status) => MILESTONE_STATUS[Number(status)] ?? "Unknown") ?? [];
     const disputed = row?.statuses.some((status) => Number(status) === 5) ?? false;
-    return { id, escrow: item.escrow, row, title, role, counterparty, statuses, disputed };
+    const closed = Boolean(row?.statuses.length) && row!.statuses.every((status) => {
+      const value = Number(status);
+      return value === 3 || value === 4;
+    });
+    return { id, escrow: item.escrow, row, title, role, counterparty, statuses, disputed, closed };
   });
   const visible = rows.filter((item) => {
     if (filter === "client" && item.role !== "Client") return false;
@@ -284,6 +302,9 @@ function PactList({
     const haystack = [item.title, item.role, item.counterparty, ...item.statuses].join(" ").toLowerCase();
     return haystack.includes(needle);
   });
+  const openRows = visible.filter((item) => !item.closed);
+  const closedRows = visible.filter((item) => item.closed);
+  const showClosed = closedOpen || Boolean(needle) || filter === "disputed";
 
   return (
     <div className="mt-6 grid gap-2">
@@ -291,14 +312,20 @@ function PactList({
         <div className="grid gap-3">
           <div className="flex items-center justify-between gap-3">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-500">Pacts</p>
-            <button
-              type="button"
-              className="text-xs font-semibold uppercase tracking-[0.14em] text-[#c6f000]"
-              onClick={onToggleList}
-            >
-              {listOpen ? "Fold" : "Open"}
-            </button>
+            {listOpen ? (
+              <CardClose onClose={onToggleList} />
+            ) : (
+              <button
+                type="button"
+                className="text-xs font-semibold uppercase tracking-[0.14em] text-[#c6f000]"
+                onClick={onToggleList}
+              >
+                Open
+              </button>
+            )}
           </div>
+          {listOpen ? (
+            <>
           <form
             className="flex flex-col gap-2 sm:flex-row sm:items-end"
             onSubmit={(event) => {
@@ -333,6 +360,8 @@ function PactList({
               ))}
             </div>
           ) : null}
+            </>
+          ) : null}
         </div>
       ) : null}
 
@@ -347,58 +376,85 @@ function PactList({
         <p className="text-sm text-zinc-400">No pacts match this search or filter.</p>
       ) : null}
       {listOpen
-        ? visible.map((item) => {
-            const isClient = item.role === "Client";
-            const next = item.row?.statuses
-              .map((status, milestoneIndex) => {
-                const text = duty(Number(status), isClient, !isClient, item.escrow.toLowerCase() !== PREVIOUS_ESCROW_ADDRESS.toLowerCase());
-                return text ? `Milestone ${milestoneIndex + 1}: ${text}` : null;
-              })
-              .find((text) => text && !text.includes("Waiting"));
-            const waiting = item.row?.statuses
-              .map((status, milestoneIndex) => {
-                const text = duty(Number(status), isClient, !isClient, item.escrow.toLowerCase() !== PREVIOUS_ESCROW_ADDRESS.toLowerCase());
-                return text ? `Milestone ${milestoneIndex + 1}: ${text}` : null;
-              })
-              .find(Boolean);
-            const locked = item.row
-              ? item.row.amounts.reduce((total, amount, milestoneIndex) => {
-                  const status = Number(item.row?.statuses[milestoneIndex]);
-                  return status === 1 || status === 2 || status === 5 ? total + amount : total;
-                }, 0n)
-              : 0n;
-            return (
-              <Link key={`${item.escrow}:${item.id.toString()}`} href={pactHref(item.id.toString(), item.escrow)}>
-                <MaterialCard compact className="transition hover:border-[#c6f000]/40">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="text-[10px] uppercase tracking-[0.14em] text-zinc-500">{item.role}</p>
-                      <p className="mt-0.5 text-base font-semibold">{item.title}</p>
-                      {item.counterparty ? (
-                        <p className="mt-0.5 text-xs text-zinc-400">
-                          {item.role === "Client" ? "Freelancer" : "Client"} {item.counterparty}
-                          {partyOpen(item.row?.statuses, item.role === "Client" ? "freelancer" : "client") ? (
-                            <span className="ml-2 rounded-full bg-[#c6f000]/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#c6f000]">Open</span>
-                          ) : null}
-                        </p>
-                      ) : null}
-                    </div>
-                    <p className="text-xs text-[#c6f000]">{formatUsdc(locked)} USDC locked</p>
-                  </div>
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {item.row?.statuses.map((status, milestoneIndex) => (
-                      <span key={milestoneIndex} className="rounded-full bg-white/5 px-2 py-0.5 text-[11px] text-zinc-300">
-                        {milestoneIndex + 1}. {MILESTONE_STATUS[Number(status)] ?? "Unknown"}
-                      </span>
-                    ))}
-                  </div>
-                  {next || waiting ? <p className="mt-2 text-xs text-[#c6f000]">{next || waiting}</p> : null}
-                  {item.row ? <PactCardTimer pactId={item.id.toString()} escrow={item.escrow} statuses={item.row.statuses} /> : null}
-                </MaterialCard>
-              </Link>
-            );
-          })
+        ? openRows.map((item) => <PactRow key={`${item.escrow}:${item.id.toString()}`} item={item} />)
         : null}
+      {listOpen && closedRows.length > 0 ? (
+        <div className="mt-2 grid gap-2">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-500">Closed</p>
+            <button
+              type="button"
+              className="text-xs font-semibold uppercase tracking-[0.14em] text-[#c6f000]"
+              onClick={onToggleClosed}
+            >
+              {showClosed ? "Close" : `Open ${closedRows.length}`}
+            </button>
+          </div>
+          {showClosed ? closedRows.map((item) => <PactRow key={`${item.escrow}:${item.id.toString()}`} item={item} />) : null}
+        </div>
+      ) : null}
     </div>
+  );
+}
+
+type PactRowItem = {
+  id: bigint;
+  escrow: `0x${string}`;
+  row?: ReturnType<typeof asChainPact>;
+  title: string;
+  role: string;
+  counterparty: string;
+  statuses: string[];
+};
+
+function PactRow({ item }: { item: PactRowItem }) {
+  const isClient = item.role === "Client";
+  const next = item.row?.statuses
+    .map((status, milestoneIndex) => {
+      const text = duty(Number(status), isClient, !isClient, item.escrow.toLowerCase() !== PREVIOUS_ESCROW_ADDRESS.toLowerCase());
+      return text ? `Milestone ${milestoneIndex + 1}: ${text}` : null;
+    })
+    .find((text) => text && !text.includes("Waiting"));
+  const waiting = item.row?.statuses
+    .map((status, milestoneIndex) => {
+      const text = duty(Number(status), isClient, !isClient, item.escrow.toLowerCase() !== PREVIOUS_ESCROW_ADDRESS.toLowerCase());
+      return text ? `Milestone ${milestoneIndex + 1}: ${text}` : null;
+    })
+    .find(Boolean);
+  const locked = item.row
+    ? item.row.amounts.reduce((total, amount, milestoneIndex) => {
+        const status = Number(item.row?.statuses[milestoneIndex]);
+        return status === 1 || status === 2 || status === 5 ? total + amount : total;
+      }, 0n)
+    : 0n;
+  return (
+    <Link href={pactHref(item.id.toString(), item.escrow)}>
+      <MaterialCard compact className="transition hover:border-[#c6f000]/40">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-[10px] uppercase tracking-[0.14em] text-zinc-500">{item.role}</p>
+            <p className="mt-0.5 truncate text-sm font-semibold sm:text-base">{item.title}</p>
+            {item.counterparty ? (
+              <p className="mt-0.5 truncate text-xs text-zinc-400">
+                {item.role === "Client" ? "Freelancer" : "Client"} {item.counterparty}
+                {partyOpen(item.row?.statuses, item.role === "Client" ? "freelancer" : "client") ? (
+                  <span className="ml-2 rounded-full bg-[#c6f000]/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#c6f000]">Open</span>
+                ) : null}
+              </p>
+            ) : null}
+          </div>
+          <p className="shrink-0 text-xs text-[#c6f000]">{formatUsdc(locked)} USDC locked</p>
+        </div>
+        <div className="mt-1.5 flex flex-wrap gap-1">
+          {item.row?.statuses.map((status, milestoneIndex) => (
+            <span key={milestoneIndex} className="rounded-full bg-white/5 px-2 py-0.5 text-[11px] text-zinc-300">
+              {milestoneIndex + 1}. {MILESTONE_STATUS[Number(status)] ?? "Unknown"}
+            </span>
+          ))}
+        </div>
+        {next || waiting ? <p className="mt-1.5 text-xs text-[#c6f000]">{next || waiting}</p> : null}
+        {item.row ? <PactCardTimer pactId={item.id.toString()} escrow={item.escrow} statuses={item.row.statuses} /> : null}
+      </MaterialCard>
+    </Link>
   );
 }

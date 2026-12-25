@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useAccount, useDisconnect, useSignMessage } from "wagmi";
+import { CardClose, CardOpen } from "@/components/card-close";
 import { MaterialCard } from "@/components/material-card";
 import { Button, Field } from "@/components/ui";
 import { lookupBasename, useBasename } from "@/components/wallet-label";
@@ -71,23 +72,47 @@ export function useWalletProfile() {
   return value;
 }
 
+const profileDismissKey = (wallet: string) => `pactguard-profile-closed:${wallet.toLowerCase()}`;
+
 export function ProfileCard() {
   const { address } = useAccount();
   const { signMessageAsync } = useSignMessage();
   const { profile, ready, editing, setEditing, setProfile } = useWalletProfile();
+  const basename = useBasename(address);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [closed, setClosed] = useState(false);
 
   useEffect(() => {
     setName(profile?.name ?? "");
     setEmail(profile?.email ?? "");
   }, [profile]);
 
+  useEffect(() => {
+    if (!address) {
+      setClosed(false);
+      return;
+    }
+    setClosed(window.localStorage.getItem(profileDismissKey(address)) === "1");
+  }, [address]);
+
+  function closeCard() {
+    if (address) window.localStorage.setItem(profileDismissKey(address), "1");
+    setClosed(true);
+    setEditing(false);
+    setNotice("");
+  }
+
+  function openCard() {
+    if (address) window.localStorage.removeItem(profileDismissKey(address));
+    setClosed(false);
+  }
+
   async function save() {
     if (!address) return;
-    const nextName = name.trim();
+    const nextName = basename ? profile?.name?.trim() || "" : name.trim();
     const nextEmail = email.trim().toLowerCase();
     if (!nextName && !nextEmail) {
       setNotice("Add a name or an email.");
@@ -114,18 +139,26 @@ export function ProfileCard() {
   }
 
   if (!address || !ready || (profile && !editing)) return null;
+  if (closed && !editing) {
+    return <CardOpen home={false} label="Add name and email" onOpen={openCard} />;
+  }
 
   return (
-    <MaterialCard className="mt-8">
-      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-500">Your name</p>
-      <p className="mt-2 text-sm leading-6 text-zinc-400">
-        This wallet can carry a name and an email. Later pacts can reuse them. Mail goes out only when this deployment has a mail provider.
-      </p>
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        <Field label="Name" value={name} placeholder="Alex Rivera" onChange={(event) => setName(event.target.value)} />
+    <MaterialCard compact className="mt-4 sm:mt-8">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-500">Your name</p>
+          <p className="mt-1 text-sm leading-5 text-zinc-400">
+            {basename ? `${basename} is already on this wallet. Add an email if you want pact mail.` : "Add a name and email for later pacts."}
+          </p>
+        </div>
+        <CardClose onClose={closeCard} />
+      </div>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        {basename ? null : <Field label="Name" value={name} placeholder="Alex Rivera" onChange={(event) => setName(event.target.value)} />}
         <Field label="Email" value={email} type="email" placeholder="alex@example.com" onChange={(event) => setEmail(event.target.value)} />
       </div>
-      <Button className="mt-4" disabled={busy} onClick={() => void save()}>
+      <Button className="mt-3" disabled={busy} onClick={() => void save()}>
         {busy ? "Waiting for wallet…" : "Save profile"}
       </Button>
       {profile ? (
@@ -243,7 +276,7 @@ export function WalletProfilePanel() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="wallet-profile-title"
-        className="absolute right-3 top-[calc(3.75rem+env(safe-area-inset-top))] w-[min(24rem,calc(100vw-1.5rem))] rounded-[22px] border border-white/10 bg-[#141816] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.45)] md:right-6 md:top-[5.5rem]"
+        className="absolute right-3 top-[calc(3.75rem+env(safe-area-inset-top))] w-[min(24rem,calc(100vw-1.5rem))] rounded-2xl border border-white/10 bg-[#141816] p-4 shadow-[0_24px_80px_rgba(0,0,0,0.45)] sm:rounded-[22px] sm:p-5 md:right-6 md:top-[5.5rem]"
       >
         <button
           type="button"

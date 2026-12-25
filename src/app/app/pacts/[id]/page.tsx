@@ -63,6 +63,74 @@ const verdictTone: Record<string, string> = {
   fail: "text-red-300",
 };
 
+const verdictLabel: Record<string, string> = {
+  pass: "Pass",
+  gaps: "Gaps",
+  fail: "Fail",
+};
+
+function countStatus(statuses: readonly (bigint | number)[], value: number) {
+  return statuses.filter((status) => Number(status) === value).length;
+}
+
+function amountForStatus(amounts: readonly bigint[], statuses: readonly (bigint | number)[], value: number) {
+  return amounts.reduce((sum, amount, index) => (Number(statuses[index]) === value ? sum + amount : sum), 0n);
+}
+
+function statusTone(status: number) {
+  if (status === 3 || status === 2) return "bg-[#c6f000]/15 text-[#c6f000]";
+  if (status === 5) return "bg-orange-400/10 text-orange-200";
+  if (status === 4) return "bg-white/10 text-zinc-300";
+  return "bg-white/10 text-zinc-400";
+}
+
+function reviewNote(status: number) {
+  if (status === 3) return "This review is on the record. The USDC already went to the freelancer.";
+  if (status === 4) return "This review is on the record. The USDC was refunded to the client.";
+  if (status === 5) return "This review is on the record. The milestone is frozen.";
+  return "The model cannot move funds. Your answer below is what releases them.";
+}
+
+function packLead(
+  statuses: readonly (bigint | number)[],
+  amounts: readonly bigint[],
+  isClient: boolean,
+  isFreelancer: boolean,
+  timeoutReady: boolean,
+) {
+  const released = countStatus(statuses, 3);
+  const refunded = countStatus(statuses, 4);
+  const settled = released + refunded === statuses.length && statuses.length > 0;
+  if (settled) {
+    const releasedAmount = amountForStatus(amounts, statuses, 3);
+    const refundedAmount = amountForStatus(amounts, statuses, 4);
+    if (refunded === 0) {
+      return {
+        kicker: "Complete",
+        text: `${formatUsdc(releasedAmount)} USDC released. The evidence and review stay on the record.`,
+      };
+    }
+    if (released === 0) {
+      return {
+        kicker: "Closed",
+        text: `${formatUsdc(refundedAmount)} USDC refunded. The milestones stay on the record.`,
+      };
+    }
+    return {
+      kicker: "Closed",
+      text: `${formatUsdc(releasedAmount)} USDC released · ${formatUsdc(refundedAmount)} USDC refunded.`,
+    };
+  }
+
+  const item = statuses
+    .map((status, index) => ({ index, text: duty(Number(status), isClient, isFreelancer, timeoutReady) }))
+    .find((entry) => entry.text);
+  if (!item?.text) {
+    return { kicker: "Next", text: "Nothing is waiting. Released and refunded milestones stay on the record." };
+  }
+  return { kicker: "Next", text: `Milestone ${item.index + 1}. ${item.text}` };
+}
+
 export default function PactPage() {
   const params = useParams<{ id: string }>();
   const search = useSearchParams();
@@ -284,7 +352,7 @@ export default function PactPage() {
   }) ?? -1;
 
   return (
-    <main className="mx-auto max-w-3xl px-4 pt-8 pb-16 sm:px-5 md:pb-24">
+    <main className="mx-auto max-w-3xl px-4 pt-6 pb-16 sm:px-5 sm:pt-8 md:pb-24">
       <Link href="/app" className="text-sm text-zinc-400 hover:text-white">
         Back to agreements
       </Link>
@@ -303,7 +371,7 @@ export default function PactPage() {
           {copied ? "Link copied" : "Copy link"}
         </button>
       </div>
-      <h1 className="mt-2 break-words text-3xl font-semibold text-white sm:text-4xl">{record?.title || "Untitled pact"}</h1>
+      <h1 className="mt-2 break-words text-2xl font-semibold text-white sm:text-4xl">{record?.title || "Untitled pact"}</h1>
       <p className="mt-3 text-sm leading-6 text-zinc-400">{record?.summary || "Agreement text has not been saved for this pact."}</p>
       {chain && address ? (
         <p className="mt-3 text-sm font-semibold text-[#c6f000]">
@@ -324,17 +392,30 @@ export default function PactPage() {
       ) : null}
 
       {chain ? (
-        <MaterialCard highlight className="mt-6">
+        <MaterialCard highlight className="mt-4 sm:mt-6">
+          {(() => {
+            const released = countStatus(chain.statuses, 3);
+            const refunded = countStatus(chain.statuses, 4);
+            const awaiting = countStatus(chain.statuses, 2);
+            const funded = countStatus(chain.statuses, 1);
+            const disputed = countStatus(chain.statuses, 5);
+            const lead = packLead(chain.statuses, chain.amounts, isClient, isFreelancer, timeoutReady);
+            return (
+              <>
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-400">Pact pack</p>
-              <p className="mt-2 text-sm leading-6 text-white">
-                {chain.statuses.filter((status) => Number(status) === 3).length} released · {chain.statuses.filter((status) => Number(status) === 4).length} refunded · {chain.statuses.filter((status) => Number(status) === 2).length} awaiting release
-              </p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {released ? <span className="rounded-full bg-[#c6f000]/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#c6f000]">{released} released</span> : null}
+                {refunded ? <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-zinc-300">{refunded} refunded</span> : null}
+                {awaiting ? <span className="rounded-full bg-[#c6f000]/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#c6f000]">{awaiting} awaiting release</span> : null}
+                {funded ? <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-zinc-300">{funded} funded</span> : null}
+                {disputed ? <span className="rounded-full bg-orange-400/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-orange-200">{disputed} disputed</span> : null}
+              </div>
             </div>
             <button
               type="button"
-              className="text-xs font-semibold uppercase tracking-[0.14em] text-[#c6f000]"
+              className="rounded-full border border-white/15 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#c6f000]"
               onClick={() => setPackOpen((open) => !open)}
             >
               {packOpen ? "Fold" : "Open"}
@@ -360,41 +441,29 @@ export default function PactPage() {
           ) : null}
 
           {packOpen ? (
-            <div className="mt-5 grid gap-5">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-400">Next</p>
-                <p className="mt-2 text-sm leading-6 text-white">
-                  {(() => {
-                    const item = chain.statuses
-                      .map((status, index) => ({ index, text: duty(Number(status), isClient, isFreelancer, timeoutReady) }))
-                      .find((entry) => entry.text);
-                    if (!item?.text) return "Nothing is waiting. Released and refunded milestones stay on the record.";
-
-                    return `Milestone ${item.index + 1}. ${item.text}`;
-                  })()}
-                </p>
+            <div className="mt-4 grid gap-4 sm:mt-5 sm:gap-5">
+              <div className="rounded-2xl border border-white/10 bg-black/30 p-3 sm:p-4">
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-400">{lead.kicker}</p>
+                <p className="mt-2 text-sm leading-6 text-white">{lead.text}</p>
               </div>
 
-              <div className="grid gap-4 border-t border-white/10 pt-5 text-sm sm:grid-cols-3">
-                <p>
-                  <span className="text-zinc-500">Client</span>
-                  <br />
-                  <WalletLabel address={chain.client} savedName={record?.clientName} />
-                  {partyOpen(chain.statuses, "client") ? <span className="ml-2 rounded-full bg-[#c6f000]/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#c6f000]">Open</span> : null}
-                  {record?.clientEmail ? <><br />{record.clientEmail}</> : null}
-                </p>
-                <p>
-                  <span className="text-zinc-500">Freelancer</span>
-                  <br />
-                  <WalletLabel address={chain.freelancer} savedName={record?.freelancerName} />
-                  {partyOpen(chain.statuses, "freelancer") ? <span className="ml-2 rounded-full bg-[#c6f000]/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#c6f000]">Open</span> : null}
-                  {record?.freelancerEmail ? <><br />{record.freelancerEmail}</> : null}
-                </p>
-                <p>
-                  <span className="text-zinc-500">Progress</span>
-                  <br />
-                  {chain.statuses.filter((status) => Number(status) === 3).length} released · {chain.statuses.filter((status) => Number(status) === 4).length} refunded · {chain.statuses.filter((status) => Number(status) === 2).length} awaiting release
-                </p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <div className="rounded-2xl border border-white/10 bg-black/30 p-3">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-500">Client</p>
+                  <p className="mt-1.5 text-sm text-white">
+                    <WalletLabel address={chain.client} savedName={record?.clientName} />
+                    {partyOpen(chain.statuses, "client") ? <span className="ml-2 rounded-full bg-[#c6f000]/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#c6f000]">Open</span> : null}
+                  </p>
+                  {record?.clientEmail ? <p className="mt-1 break-all text-xs text-zinc-400">{record.clientEmail}</p> : null}
+                </div>
+                <div className="rounded-2xl border border-white/10 bg-black/30 p-3">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-500">Freelancer</p>
+                  <p className="mt-1.5 text-sm text-white">
+                    <WalletLabel address={chain.freelancer} savedName={record?.freelancerName} />
+                    {partyOpen(chain.statuses, "freelancer") ? <span className="ml-2 rounded-full bg-[#c6f000]/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#c6f000]">Open</span> : null}
+                  </p>
+                  {record?.freelancerEmail ? <p className="mt-1 break-all text-xs text-zinc-400">{record.freelancerEmail}</p> : null}
+                </div>
               </div>
 
               {chain.amounts.map((amount, index) => {
@@ -402,50 +471,70 @@ export default function PactPage() {
                 const stored = record?.milestones.find((milestone) => milestone.index === index);
                 const reviewData = parseReview(stored?.aiReview);
                 const highlight = status === 2;
+                const deadline = clock
+                  ? timeoutDeadline(status, clock.waitingSince[index] ?? 0, clock.disputeWindow, clock.responseWindow)
+                  : null;
+                const timedOut = Boolean(deadline && nowSeconds !== null && nowSeconds >= deadline);
+                const refundReady = !timeoutReady || timedOut;
                 return (
-                  <div key={index} className={`border-t border-white/10 pt-5 ${highlight ? "rounded-2xl border border-[#c6f000]/40 bg-black/20 p-4" : ""}`}>
+                  <div key={index} className={`rounded-2xl border p-3 sm:p-4 ${highlight ? "border-[#c6f000]/40 bg-black/20" : "border-white/10 bg-black/20"}`}>
                     <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div>
+                      <div className="min-w-0">
                         <p className="text-xs uppercase tracking-[0.16em] text-zinc-500">Milestone {index + 1}</p>
-                        <p className="mt-1 text-xl font-semibold">{stored?.title || `Milestone ${index + 1}`}</p>
+                        <p className="mt-1 break-words text-lg font-semibold sm:text-xl">{stored?.title || `Milestone ${index + 1}`}</p>
                       </div>
                       <div className="text-right">
-                        <p className="text-sm text-[#c6f000]">{formatUsdc(amount)} USDC</p>
-                        <p className="mt-1 text-xs uppercase tracking-wide text-zinc-400">{MILESTONE_STATUS[status] ?? "Unknown"}</p>
+                        <p className="text-sm font-semibold text-[#c6f000]">{formatUsdc(amount)} USDC</p>
+                        <span className={`mt-1.5 inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${statusTone(status)}`}>
+                          {MILESTONE_STATUS[status] ?? "Unknown"}
+                        </span>
                       </div>
                     </div>
-                    {stored?.description ? <p className="mt-4 text-sm leading-6 text-zinc-300">{stored.description}</p> : null}
+                    {stored?.description ? (
+                      <div className="mt-4">
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-500">Work</p>
+                        <p className="mt-1.5 text-sm leading-6 text-zinc-300">{stored.description}</p>
+                      </div>
+                    ) : null}
                     {stored?.criteria ? (
-                      <p className="mt-3 text-sm leading-6 text-zinc-400">
-                        <span className="text-zinc-200">Acceptance criteria. </span>
-                        {stored.criteria}
-                      </p>
+                      <div className="mt-3">
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-500">Acceptance criteria</p>
+                        <p className="mt-1.5 text-sm leading-6 text-zinc-300">{stored.criteria}</p>
+                      </div>
                     ) : null}
                     {stored?.evidenceText ? (
-                      <div className="mt-4 rounded-2xl border border-white/10 bg-black/30 p-4">
+                      <div className="mt-4 rounded-2xl border border-white/10 bg-black/30 p-3 sm:p-4">
                         <p className="text-xs uppercase tracking-[0.16em] text-zinc-500">Evidence</p>
                         <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-zinc-200">{stored.evidenceText}</p>
+                        {stored.evidenceHash ? (
+                          <p className="mt-2 font-mono text-[11px] text-zinc-500">
+                            {stored.evidenceHash.slice(0, 10)}…{stored.evidenceHash.slice(-6)}
+                          </p>
+                        ) : null}
                       </div>
                     ) : null}
                     {reviewData ? (
-                      <div className="mt-4 rounded-2xl border border-white/10 bg-black/30 p-4">
-                        <p className="text-xs uppercase tracking-[0.16em] text-zinc-500">AI review</p>
-                        <p className={`mt-2 text-sm font-semibold ${reviewData.verdict ? verdictTone[reviewData.verdict] : "text-zinc-300"}`}>
-                          {reviewData.verdict ? reviewData.verdict : "Unavailable"}
-                        </p>
+                      <div className="mt-3 rounded-2xl border border-white/10 bg-black/30 p-3 sm:p-4">
+                        <div className="flex items-center justify-between gap-3">
+                          <p className="text-xs uppercase tracking-[0.16em] text-zinc-500">AI review</p>
+                          <span className={`text-xs font-semibold uppercase tracking-wide ${reviewData.verdict ? verdictTone[reviewData.verdict] : "text-zinc-300"}`}>
+                            {reviewData.verdict ? verdictLabel[reviewData.verdict] : "Unavailable"}
+                          </span>
+                        </div>
                         <p className="mt-2 text-sm leading-6 text-zinc-300">{reviewData.summary}</p>
-                        <ul className="mt-3 grid gap-2">
-                          {reviewData.checklist?.map((item) => (
-                            <li key={item.item} className="text-sm text-zinc-400">
-                              <span className={item.met ? "text-[#c6f000]" : "text-orange-200"}>{item.met ? "Met" : "Gap"}</span>
-                              {" · "}
-                              {item.item}
-                              {item.note ? ` — ${item.note}` : ""}
-                            </li>
-                          ))}
-                        </ul>
+                        {reviewData.checklist?.length ? (
+                          <ul className="mt-3 grid gap-2">
+                            {reviewData.checklist.map((item) => (
+                              <li key={item.item} className="rounded-xl border border-white/10 px-3 py-2 text-sm text-zinc-400">
+                                <span className={item.met ? "font-semibold text-[#c6f000]" : "font-semibold text-orange-200"}>{item.met ? "Met" : "Gap"}</span>
+                                <span className="text-zinc-300"> · {item.item}</span>
+                                {item.note ? <p className="mt-1 text-xs leading-5 text-zinc-500">{item.note}</p> : null}
+                              </li>
+                            ))}
+                          </ul>
+                        ) : null}
                         <SourceList sources={reviewData.sources} />
-                        <p className="mt-3 text-xs text-zinc-500">The model cannot move funds. Your answer below is what releases them.</p>
+                        <p className="mt-3 text-xs leading-5 text-zinc-500">{reviewNote(status)}</p>
                       </div>
                     ) : null}
 
@@ -463,7 +552,7 @@ export default function PactPage() {
                       </div>
                     ) : null}
 
-                    {stored?.evidenceText && isFreelancer && pending?.index !== index ? (
+                    {stored?.evidenceText && isFreelancer && (status === 1 || status === 2) && pending?.index !== index ? (
                       <Button className="mt-4" variant="ghost" disabled={busy} onClick={() => review(index)}>
                         Run AI review
                       </Button>
@@ -500,7 +589,7 @@ export default function PactPage() {
                         </div>
                       </div>
                     ) : null}
-                    {isClient && status === 1 && pending?.index !== index ? (
+                    {isClient && status === 1 && refundReady && pending?.index !== index ? (
                       <Button className="mt-4" variant="ghost" disabled={busy} onClick={() => openPending("refund", index)}>
                         Review refund
                       </Button>
@@ -510,7 +599,7 @@ export default function PactPage() {
                         Review dispute
                       </Button>
                     ) : null}
-                    {timeoutReady && clock ? (
+                    {timeoutReady && clock && !(isClient && status === 1 && timedOut) ? (
                       <TimeoutNote
                         status={status}
                         waitingSince={BigInt(clock.waitingSince[index] ?? 0)}
@@ -542,8 +631,11 @@ export default function PactPage() {
               })}
             </div>
           ) : (
-            <p className="mt-3 text-sm leading-6 text-zinc-400">Open this pack to see the parties, progress, and every milestone.</p>
+            <p className="mt-3 text-sm leading-6 text-zinc-400">{lead.text}</p>
           )}
+              </>
+            );
+          })()}
         </MaterialCard>
       ) : null}
       {notice ? <p className="mt-4 text-sm leading-6 text-zinc-200">{notice}</p> : null}
@@ -595,7 +687,7 @@ function ActionReview({
   }[action];
 
   return (
-    <div className={`mt-4 rounded-2xl border bg-black/40 p-4 ${action === "dispute" ? "border-orange-300/40" : "border-[#c6f000]/50"}`}>
+    <div className={`mt-4 rounded-2xl border bg-black/40 p-3 sm:p-4 ${action === "dispute" ? "border-orange-300/40" : "border-[#c6f000]/50"}`}>
       <p className={`text-xs font-semibold uppercase tracking-[0.16em] ${action === "dispute" ? "text-orange-200" : "text-[#c6f000]"}`}>{copy.label}</p>
       <p className="mt-2 text-sm leading-6 text-zinc-300">{copy.body}</p>
       {action === "submit" && evidenceText ? (
