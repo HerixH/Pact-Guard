@@ -33,7 +33,7 @@ export function WalletButton({ className = "", label = "Connect wallet" }: { cla
         }
         setPanelOpen(true);
       }}
-      className={`inline-flex items-center justify-center rounded-xl bg-[#c6f000] px-3 py-2 text-sm font-semibold text-black hover:bg-[#e4ff5e] sm:px-4 sm:py-2.5 sm:text-base ${wide ? "w-full" : ""}`}
+      className={`inline-flex h-10 max-w-[9.75rem] items-center justify-center rounded-xl bg-[#c6f000] px-2.5 py-1.5 text-sm font-semibold text-black hover:bg-[#e4ff5e] sm:h-11 sm:max-w-none sm:px-4 sm:py-2.5 sm:text-base ${wide ? "h-auto w-full max-w-none" : ""}`}
     >
       {!connected ? (
         <>
@@ -43,7 +43,7 @@ export function WalletButton({ className = "", label = "Connect wallet" }: { cla
       ) : named ? (
         <span className="min-w-0 text-left leading-tight">
           <span className="block truncate">{shownName}</span>
-          <span className="block truncate text-[11px] font-medium opacity-70">{address ? shortAddress(address) : ""}</span>
+          <span className="block truncate text-[10px] font-medium opacity-70 sm:text-[11px]">{address ? shortAddress(address) : ""}</span>
         </span>
       ) : (
         address ? shortAddress(address) : label

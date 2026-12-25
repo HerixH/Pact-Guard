@@ -162,45 +162,51 @@ function SavedAgreements({ card }: { card: ReputationCard }) {
 
   return (
     <div className="mt-6 border-t border-white/10 pt-4">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-500">Saved agreements</p>
-        <button
-          type="button"
-          className="text-xs font-semibold uppercase tracking-[0.14em] text-[#c6f000]"
-          onClick={() => setOpen((value) => !value)}
-        >
+      <button
+        type="button"
+        className="flex w-full items-start justify-between gap-3 text-left"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <span className="min-w-0">
+          <span className="block text-xs font-semibold uppercase tracking-[0.16em] text-zinc-500">Saved agreements</span>
+          <span className="mt-2 block text-sm text-zinc-400">
+            {`${card.saved.asClient} as client. ${card.saved.asFreelancer} as freelancer.`}
+          </span>
+        </span>
+        <span className="shrink-0 text-xs font-semibold uppercase tracking-[0.14em] text-[#c6f000]">
           {open ? "Fold" : "Open"}
-        </button>
-      </div>
-      <p className="mt-2 text-sm text-zinc-400">
-        {`${card.saved.asClient} as client, ${card.saved.asFreelancer} as freelancer.`}
-      </p>
+        </span>
+      </button>
       <form
-        className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end"
+        className="mt-3 grid gap-2"
         onSubmit={(event) => {
           event.preventDefault();
           search();
         }}
       >
-        <div className="min-w-0 flex-1">
-          <Field
-            label="Search agreements"
-            value={draft}
-            placeholder="Title or role"
-            onChange={(event) => setDraft(event.target.value)}
-          />
+        <Field
+          label="Search agreements"
+          value={draft}
+          placeholder="Title or role"
+          onChange={(event) => setDraft(event.target.value)}
+        />
+        <div className="grid grid-cols-2 gap-2">
+          <Button type="submit" className="!w-full px-2">
+            Search
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            className="!w-full px-2"
+            onClick={() => {
+              setFilterOpen((value) => !value);
+              setOpen(true);
+            }}
+          >
+            Filter
+          </Button>
         </div>
-        <Button type="submit">Search</Button>
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={() => {
-            setFilterOpen((value) => !value);
-            setOpen(true);
-          }}
-        >
-          Filter
-        </Button>
       </form>
       {filterOpen ? (
         <div className="mt-3 flex flex-wrap gap-2">

@@ -23,8 +23,8 @@ export function Header() {
   return (
     <header className="no-print sticky top-0 z-40 border-b border-white/5 bg-[#0b0d0a]/85 pt-[env(safe-area-inset-top)] backdrop-blur-md">
       <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-2 px-4 md:h-auto md:px-6 md:py-5">
-        <Link href="/" className="flex min-w-0 items-center">
-          <Logo className="h-8 w-auto sm:h-10" />
+        <Link href="/" className="flex min-w-0 shrink items-center">
+          <Logo className="h-7 w-auto max-w-[9.5rem] sm:h-10 sm:max-w-none" />
         </Link>
         <nav className="hidden items-center gap-4 text-sm font-medium text-zinc-300 lg:flex">
           {links.map((link) =>
@@ -44,10 +44,10 @@ export function Header() {
             ),
           )}
         </nav>
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        <div className="flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-3">
           <button
             type="button"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-white/15 text-white"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 text-white sm:h-11 sm:w-11"
             aria-label={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
             onClick={() => setTheme(theme === "light" ? "dark" : "light")}
           >

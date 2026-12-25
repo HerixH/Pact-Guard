@@ -12,7 +12,7 @@ import { WalletLabel } from "@/components/wallet-label";
 import { Button, TextArea } from "@/components/ui";
 import { MILESTONE_STATUS, pactEscrowAbi } from "@/lib/abi";
 import { postJson } from "@/lib/client-api";
-import { escrowAddress, isKnownEscrow, previousEscrowAddress, ZERO_ADDRESS } from "@/lib/config";
+import { escrowAddress, isKnownEscrow, previousEscrowAddress, PREVIOUS_ESCROW_ADDRESS, ZERO_ADDRESS } from "@/lib/config";
 import { getAddress } from "viem";
 import { errorText } from "@/lib/errors";
 import { sameAddress } from "@/lib/format";
@@ -346,6 +346,7 @@ export default function PactPage() {
   const isClient = sameAddress(chain?.client, address);
   const isFreelancer = sameAddress(chain?.freelancer, address);
   const timeoutReady = Boolean(clock?.enforceable);
+  const earlierEscrow = Boolean(escrow && escrow.toLowerCase() === PREVIOUS_ESCROW_ADDRESS.toLowerCase());
   const activeIndex = chain?.statuses.findIndex((status) => {
     const value = Number(status);
     return value === 5 || value === 1 || value === 2;
@@ -423,7 +424,7 @@ export default function PactPage() {
           </div>
           {activeIndex >= 0 ? (
             <div className="mt-4">
-              {clock ? (
+              {clock?.enforceable ? (
                 <PactTimer
                   status={Number(chain.statuses[activeIndex])}
                   waitingSince={clock.waitingSince[activeIndex] ?? 0}
@@ -432,6 +433,8 @@ export default function PactPage() {
                   nowSeconds={nowSeconds}
                   enforceable={clock.enforceable}
                 />
+              ) : earlierEscrow || (clock && !clock.enforceable) ? (
+                <p className="text-sm leading-6 text-zinc-400">This pact is on the earlier escrow. That contract cannot return the USDC after a dispute.</p>
               ) : clockLoading || chainPending ? (
                 <p className="font-display text-3xl tracking-wide text-[#c6f000]">--:--:--</p>
               ) : (

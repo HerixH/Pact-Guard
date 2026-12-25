@@ -144,17 +144,17 @@ export function ProfileCard() {
   }
 
   return (
-    <MaterialCard compact className="mt-4 sm:mt-8">
+    <MaterialCard compact className="mt-3 sm:mt-8">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-500">Your name</p>
-          <p className="mt-1 text-sm leading-5 text-zinc-400">
+          <p className="mt-1 text-xs leading-5 text-zinc-400 sm:text-sm">
             {basename ? `${basename} is already on this wallet. Add an email if you want pact mail.` : "Add a name and email for later pacts."}
           </p>
         </div>
         <CardClose onClose={closeCard} />
       </div>
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+      <div className={`mt-3 grid gap-3 ${basename ? "" : "sm:grid-cols-2"}`}>
         {basename ? null : <Field label="Name" value={name} placeholder="Alex Rivera" onChange={(event) => setName(event.target.value)} />}
         <Field label="Email" value={email} type="email" placeholder="alex@example.com" onChange={(event) => setEmail(event.target.value)} />
       </div>
