@@ -2,10 +2,17 @@ app = "pact-guard"
 primary_region = "iad"
 
 [build]
+  [build.args]
+    NEXT_PUBLIC_ESCROW_ADDRESS = "0xB684B1218D471FA16FfD81263D47b243D36cdeF4"
+    NEXT_PUBLIC_USDC_ADDRESS = "0x036CbD53842c5426634e7929541eC2318f3dCF7e"
+    NEXT_PUBLIC_BASE_SEPOLIA_RPC = "https://base-sepolia-rpc.publicnode.com"
 
 [env]
   DATABASE_URL = "file:/data/sqlite.db"
   PORT = "8080"
+  APP_ORIGIN = "https://pact-guard.fly.dev"
+  USDC_ADDRESS = "0x036CbD53842c5426634e7929541eC2318f3dCF7e"
+  BASE_SEPOLIA_RPC = "https://base-sepolia-rpc.publicnode.com"
 
 [http_service]
   internal_port = 8080

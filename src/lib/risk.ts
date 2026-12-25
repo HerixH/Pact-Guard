@@ -2,10 +2,11 @@ import { decodeEventLog, erc20Abi, getAddress, isAddress, isHash, type Address, 
 import { pactEscrowAbi } from "@/lib/abi";
 import { serverClient } from "@/lib/chain";
 import { ZERO_ADDRESS } from "@/lib/config";
-import { serverEscrowAddress, serverUsdcAddress } from "@/lib/config-server";
+import { serverEscrowAddresses, serverUsdcAddress } from "@/lib/config-server";
 import { shortAddress } from "@/lib/format";
 import { asChainPact } from "@/lib/pact-view";
 import { formatUsdc } from "@/lib/usdc";
+import { exaConfigured, searchPublic } from "@/lib/exa";
 
 const EXPLORER = "https://base-sepolia.blockscout.com/api/v2";
 const ZERO = ZERO_ADDRESS.toLowerCase();
@@ -130,26 +131,29 @@ async function walletFindings(address: Address): Promise<{ findings: RiskFinding
   }
 
   try {
-    const escrow = serverEscrowAddress();
-    const disputed = await within(
-      client.readContract({
-        address: escrow,
-        abi: pactEscrowAbi,
-        functionName: "getPartyPacts",
-        args: [address],
-      }),
-      5_000,
-    );
+    const escrows = serverEscrowAddresses();
     let disputes = 0;
-    const ids = disputed.slice(0, 40);
-    for (const id of ids) {
-      const result = await client.readContract({
-        address: escrow,
-        abi: pactEscrowAbi,
-        functionName: "getPact",
-        args: [id],
-      });
-      disputes += asChainPact(result).statuses.filter((status) => Number(status) === 5).length;
+    let pactCount = 0;
+    for (const escrow of escrows) {
+      const ids = await within(
+        client.readContract({
+          address: escrow,
+          abi: pactEscrowAbi,
+          functionName: "getPartyPacts",
+          args: [address],
+        }),
+        5_000,
+      );
+      pactCount += ids.length;
+      for (const id of ids.slice(0, 40)) {
+        const result = await client.readContract({
+          address: escrow,
+          abi: pactEscrowAbi,
+          functionName: "getPact",
+          args: [id],
+        });
+        disputes += asChainPact(result).statuses.filter((status) => Number(status) === 5).length;
+      }
     }
     if (disputes > 0) {
       findings.push({
@@ -157,11 +161,11 @@ async function walletFindings(address: Address): Promise<{ findings: RiskFinding
         title: "Disputed milestone",
         detail: `${disputes.toString()} milestone${disputes === 1 ? "" : "s"} on this wallet's pacts are frozen.`,
       });
-    } else if (ids.length > 0) {
+    } else if (pactCount > 0) {
       findings.push({
         level: "low",
         title: "Pact history",
-        detail: `This wallet is a party on ${ids.length.toString()} pact${ids.length === 1 ? "" : "s"}, with no disputed milestone in that set.`,
+        detail: `This wallet is a party on ${pactCount.toString()} pact${pactCount === 1 ? "" : "s"}, with no disputed milestone in that set.`,
       });
     }
   } catch (error) {
@@ -193,9 +197,9 @@ async function walletFindings(address: Address): Promise<{ findings: RiskFinding
 
 async function outsideFindings(address: Address): Promise<{ findings: RiskFinding[]; traces: RiskTrace[]; sent: number; received: number }> {
   const wallet = address.toLowerCase();
-  let escrow = "";
+  let escrows: string[] = [];
   try {
-    escrow = serverEscrowAddress().toLowerCase();
+    escrows = serverEscrowAddresses().map((address) => address.toLowerCase());
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
     if (!message.includes("Escrow contract is not configured")) throw error;
@@ -208,7 +212,7 @@ async function outsideFindings(address: Address): Promise<{ findings: RiskFindin
       explorerItems(`/addresses/${address}/token-transfers?type=ERC-20`),
     ]);
     const findings: RiskFinding[] = [];
-    const outside = transactions.filter((item) => party(item.to) !== escrow);
+    const outside = transactions.filter((item) => !escrows.includes(party(item.to)));
     const reverted = transactions.filter((item) => item.status === "error").length;
     const moves = transfers
       .map((item) => ({
@@ -219,7 +223,7 @@ async function outsideFindings(address: Address): Promise<{ findings: RiskFindin
         hash: txHashOf(item),
       }))
       .filter((item) => item.token === usdc && item.value > 0n)
-      .filter((item) => !escrow || (item.from !== escrow && item.to !== escrow));
+      .filter((item) => escrows.length === 0 || (!escrows.includes(item.from) && !escrows.includes(item.to)));
     const sent = moves.filter((item) => item.from === wallet && item.to !== wallet).length;
     const received = moves.filter((item) => item.to === wallet && item.from !== wallet).length;
     if (transactions.length === 0 && moves.length === 0) {
@@ -228,7 +232,7 @@ async function outsideFindings(address: Address): Promise<{ findings: RiskFindin
         title: "No listed transactions",
         detail: "The public Base Sepolia list has no recent transactions for this wallet.",
       });
-    } else if (transactions.length > 0 && !escrow) {
+    } else if (transactions.length > 0 && escrows.length === 0) {
       findings.push({
         level: reverted > 0 ? "watch" : "low",
         title: "Activity outside PactGuard",
@@ -271,7 +275,7 @@ async function outsideFindings(address: Address): Promise<{ findings: RiskFindin
         detail: `${sent.toString()} sent and ${received.toString()} received. ${lines.join(". ")}. This activity does not involve the PactGuard escrow.`,
       });
     }
-    const traces = traceList(transactions, escrow);
+    const traces = traceList(transactions, escrows);
     for (const move of sample) {
       if (!move.hash || traces.some((trace) => trace.hash === move.hash)) continue;
       if (traces.length >= 8) break;
@@ -294,20 +298,20 @@ async function outsideFindings(address: Address): Promise<{ findings: RiskFindin
   }
 }
 
-function traceList(transactions: Record<string, unknown>[], escrow: string): RiskTrace[] {
+function traceList(transactions: Record<string, unknown>[], escrows: string[]): RiskTrace[] {
   const traces: RiskTrace[] = [];
   for (const item of transactions) {
     if (traces.length >= 8) break;
     const hash = txHashOf(item);
     if (!hash || traces.some((trace) => trace.hash === hash)) continue;
-    traces.push({ hash, url: basescanTx(hash), label: traceLabel(item, escrow) });
+    traces.push({ hash, url: basescanTx(hash), label: traceLabel(item, escrows) });
   }
   return traces;
 }
 
-function traceLabel(item: Record<string, unknown>, escrow: string): string {
+function traceLabel(item: Record<string, unknown>, escrows: string[]): string {
   if (item.status === "error") return "Reverted";
-  if (escrow && party(item.to) === escrow) return "PactGuard escrow";
+  if (escrows.includes(party(item.to))) return "PactGuard escrow";
   return typeof item.method === "string" && item.method.trim() ? item.method.trim() : "Transaction";
 }
 
@@ -350,19 +354,46 @@ function label(address: string): string {
   return address === ZERO ? "a mint" : shortAddress(address);
 }
 
+async function webFindings(address: Address): Promise<RiskFinding[]> {
+  if (!exaConfigured()) return [];
+  const web = await searchPublic(`${address} wallet scam OR fraud OR phishing OR exploit`);
+  if (!web.excerpt && web.sources.length === 0) {
+    return [
+      {
+        level: "low",
+        title: "Public web",
+        detail: "Exa found no public pages that name this wallet.",
+      },
+    ];
+  }
+  const flagged = /scam|fraud|phish|stolen|exploit|drain/i.test(web.excerpt);
+  const titles = web.sources.slice(0, 3).map((source) => source.title).join("; ");
+  return [
+    {
+      level: flagged ? "watch" : "low",
+      title: "Public web",
+      detail: flagged
+        ? `Public pages mention this wallet together with a risk term. ${titles}. This reading is advisory.`
+        : `Public pages that name this wallet: ${titles || "a matching page"}.`,
+    },
+  ];
+}
+
 export async function analyzeRisk(subject: string): Promise<RiskReport> {
   const value = subject.trim();
   try {
     if (isAddress(value)) {
       const address = getAddress(value);
       const reading = await walletFindings(address);
-      const level = overall(reading.findings);
+      const web = await webFindings(address);
+      const findings = [...reading.findings, ...web];
+      const level = overall(findings);
       return {
         subject: address.toLowerCase(),
         kind: "wallet",
         level,
         summary: summarize("wallet", level),
-        findings: reading.findings,
+        findings,
         traces: [{ hash: address.toLowerCase(), url: basescanAddress(address), label: "Wallet on Basescan" }, ...reading.traces],
       };
     }
@@ -429,9 +460,9 @@ async function analyzeTransaction(hash: Hash): Promise<RiskReport> {
 
   let escrowMoves = 0;
   try {
-    const escrow = serverEscrowAddress().toLowerCase();
+    const escrows = serverEscrowAddresses().map((address) => address.toLowerCase());
     for (const log of receipt.logs) {
-      if (log.address.toLowerCase() !== escrow) continue;
+      if (!escrows.includes(log.address.toLowerCase())) continue;
       try {
         const decoded = decodeEventLog({ abi: pactEscrowAbi, data: log.data, topics: log.topics });
         escrowMoves += 1;
@@ -458,7 +489,7 @@ async function analyzeTransaction(hash: Hash): Promise<RiskReport> {
   }
 
   const sender = await walletFindings(receipt.from);
-  findings.push(...sender.findings);
+  findings.push(...sender.findings, ...(await webFindings(receipt.from)));
   const level = overall(findings);
   const subject = hash.toLowerCase();
   const traces = [

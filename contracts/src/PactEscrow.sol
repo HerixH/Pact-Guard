@@ -8,7 +8,8 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 /// @title PactEscrow
 /// @notice Milestone escrow for one ERC-20 (Base Sepolia USDC in production).
 ///         The client funds every milestone up front. Only the client can release
-///         a submitted milestone. A dispute freezes that milestone; v0.1 has no arbitrator.
+///         a submitted milestone. A dispute freezes that milestone. If the waiting
+///         party does not act, anyone can return that milestone to the client.
 contract PactEscrow is ReentrancyGuard {
     using SafeERC20 for IERC20;
 
@@ -25,6 +26,7 @@ contract PactEscrow is ReentrancyGuard {
         uint256 amount;
         MilestoneStatus status;
         bytes32 evidenceHash;
+        uint64 waitingSince;
     }
 
     struct Pact {
@@ -36,6 +38,8 @@ contract PactEscrow is ReentrancyGuard {
     }
 
     uint256 public constant MAX_MILESTONES = 10;
+    uint64 public constant DISPUTE_WINDOW = 2 hours;
+    uint64 public constant RESPONSE_WINDOW = 3 hours;
 
     IERC20 public immutable usdc;
     uint256 public nextPactId;
@@ -55,6 +59,8 @@ contract PactEscrow is ReentrancyGuard {
     error NotParty();
     error BadStatus();
     error EmptyEvidence();
+    error TimeoutOpen();
+    error ClockClosed();
 
     event PactCreated(
         uint256 indexed pactId,
@@ -104,7 +110,12 @@ contract PactEscrow is ReentrancyGuard {
 
         for (uint256 i; i < count; ++i) {
             _milestones[pactId].push(
-                Milestone({amount: amounts[i], status: MilestoneStatus.Funded, evidenceHash: bytes32(0)})
+                Milestone({
+                    amount: amounts[i],
+                    status: MilestoneStatus.Funded,
+                    evidenceHash: bytes32(0),
+                    waitingSince: i == 0 ? uint64(block.timestamp) : 0
+                })
             );
         }
 
@@ -123,6 +134,7 @@ contract PactEscrow is ReentrancyGuard {
         if (milestone.status != MilestoneStatus.Funded) revert BadStatus();
         milestone.status = MilestoneStatus.Submitted;
         milestone.evidenceHash = evidenceHash;
+        milestone.waitingSince = uint64(block.timestamp);
         emit MilestoneSubmitted(pactId, index, evidenceHash);
     }
 
@@ -133,8 +145,10 @@ contract PactEscrow is ReentrancyGuard {
         if (milestone.status != MilestoneStatus.Submitted) revert BadStatus();
         uint256 amount = milestone.amount;
         milestone.status = MilestoneStatus.Released;
+        milestone.waitingSince = 0;
         releasedCount[pact.freelancer] += 1;
         releasedVolume[pact.freelancer] += amount;
+        _startNext(pactId, index);
         usdc.safeTransfer(pact.freelancer, amount);
         emit MilestoneReleased(pactId, index, pact.freelancer, amount);
     }
@@ -146,6 +160,8 @@ contract PactEscrow is ReentrancyGuard {
         if (milestone.status != MilestoneStatus.Funded) revert BadStatus();
         uint256 amount = milestone.amount;
         milestone.status = MilestoneStatus.Refunded;
+        milestone.waitingSince = 0;
+        _startNext(pactId, index);
         usdc.safeTransfer(pact.client, amount);
         emit MilestoneRefunded(pactId, index, amount);
     }
@@ -158,7 +174,46 @@ contract PactEscrow is ReentrancyGuard {
             revert BadStatus();
         }
         milestone.status = MilestoneStatus.Disputed;
+        milestone.waitingSince = uint64(block.timestamp);
         emit MilestoneDisputed(pactId, index, msg.sender);
+    }
+
+    /// @notice Returns a timed-out milestone to the client. Anyone may call this.
+    ///         A dispute returns after 2 hours. A funded or submitted milestone
+    ///         returns after 3 hours with no response.
+    function reclaim(uint256 pactId, uint256 index) external nonReentrant {
+        Pact storage pact = _existing(pactId);
+        Milestone storage milestone = _milestone(pactId, index);
+        uint64 started = milestone.waitingSince;
+        if (started == 0) revert ClockClosed();
+
+        uint64 window;
+        if (milestone.status == MilestoneStatus.Disputed) window = DISPUTE_WINDOW;
+        else if (milestone.status == MilestoneStatus.Funded || milestone.status == MilestoneStatus.Submitted) {
+            window = RESPONSE_WINDOW;
+        } else revert BadStatus();
+        if (block.timestamp < uint256(started) + window) revert TimeoutOpen();
+
+        uint256 amount = milestone.amount;
+        milestone.status = MilestoneStatus.Refunded;
+        milestone.waitingSince = 0;
+        _startNext(pactId, index);
+        usdc.safeTransfer(pact.client, amount);
+        emit MilestoneRefunded(pactId, index, amount);
+    }
+
+    function milestoneClocks(uint256 pactId)
+        external
+        view
+        returns (uint64[] memory waitingSince, uint64 disputeWindow, uint64 responseWindow)
+    {
+        Pact storage pact = _existing(pactId);
+        uint256 count = pact.milestoneCount;
+        waitingSince = new uint64[](count);
+        for (uint256 i; i < count; ++i) {
+            waitingSince[i] = _milestones[pactId][i].waitingSince;
+        }
+        return (waitingSince, DISPUTE_WINDOW, RESPONSE_WINDOW);
     }
 
     function getPartyPacts(address party) external view returns (uint256[] memory) {
@@ -210,5 +265,14 @@ contract PactEscrow is ReentrancyGuard {
     function _milestone(uint256 pactId, uint256 index) internal view returns (Milestone storage milestone) {
         if (index >= _pacts[pactId].milestoneCount) revert BadMilestones();
         milestone = _milestones[pactId][index];
+    }
+
+    function _startNext(uint256 pactId, uint256 index) internal {
+        uint256 next = index + 1;
+        if (next >= _pacts[pactId].milestoneCount) return;
+        Milestone storage milestone = _milestones[pactId][next];
+        if (milestone.status == MilestoneStatus.Funded && milestone.waitingSince == 0) {
+            milestone.waitingSince = uint64(block.timestamp);
+        }
     }
 }

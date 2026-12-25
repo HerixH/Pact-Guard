@@ -6,9 +6,9 @@ import { CardClose, CardOpen } from "@/components/card-close";
 import { MaterialCard } from "@/components/material-card";
 import { WalletButton } from "@/components/wallet-button";
 import { Button, Field } from "@/components/ui";
+import { WalletLabel } from "@/components/wallet-label";
 import { postJson } from "@/lib/client-api";
 import { errorText } from "@/lib/errors";
-import { shortAddress } from "@/lib/format";
 import { signedBody } from "@/lib/sign";
 import type { RiskReport } from "@/lib/risk";
 
@@ -60,7 +60,7 @@ export default function RiskPage() {
     <main className="mx-auto max-w-3xl px-4 pt-8 pb-16 sm:px-5">
       <h1 className="font-display text-[clamp(2.5rem,10vw,4.5rem)] uppercase leading-none text-white">Risk</h1>
       <p className="mt-4 max-w-xl text-sm leading-6 text-zinc-400">
-        PactGuard reads a wallet or a transaction on Base Sepolia, including activity outside a pact. Each hash opens on Basescan. The result is advisory. It never moves USDC and it cannot freeze an address.
+        PactGuard reads a wallet or a transaction on Base Sepolia, including activity outside a pact. When Exa is configured, it also reads public pages that name the wallet. Each hash opens on Basescan. The result is advisory. It never moves USDC and it cannot freeze an address.
       </p>
 
       {!isConnected || !address ? (
@@ -104,7 +104,7 @@ export default function RiskPage() {
 function Report({ report }: { report: RiskReport }) {
   const traces = report.traces?.length ? report.traces : fallbackTraces(report);
   const score = riskScore(report);
-  const subject = report.kind === "wallet" ? shortAddress(report.subject) : `${report.subject.slice(0, 10)}…${report.subject.slice(-6)}`;
+  const subject = report.kind === "wallet" ? <WalletLabel address={report.subject} /> : `${report.subject.slice(0, 10)}…${report.subject.slice(-6)}`;
   return (
     <MaterialCard className="mt-4">
       <div className="flex items-center gap-5">
@@ -123,10 +123,61 @@ function Report({ report }: { report: RiskReport }) {
           </div>
         ))}
       </div>
-      {traces.length > 0 ? (
-        <div className="mt-4 grid gap-2">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-500">Basescan</p>
-          {traces.map((trace) => (
+      {traces.length > 0 ? <BasescanList key={report.subject} traces={traces} /> : null}
+    </MaterialCard>
+  );
+}
+
+function BasescanList({ traces }: { traces: NonNullable<RiskReport["traces"]> }) {
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [query, setQuery] = useState("");
+  const needle = query.trim().toLowerCase();
+  const visible = traces.filter((trace) => {
+    if (!needle) return true;
+    return trace.hash.toLowerCase().includes(needle) || trace.label.toLowerCase().includes(needle);
+  });
+
+  function search() {
+    setQuery(draft);
+    setOpen(true);
+  }
+
+  return (
+    <div className="mt-4 grid gap-2">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-500">
+          Basescan · {traces.length}
+        </p>
+        <button
+          type="button"
+          className="text-xs font-semibold uppercase tracking-[0.14em] text-[#c6f000]"
+          onClick={() => setOpen((value) => !value)}
+        >
+          {open ? "Fold hashes" : "Open hashes"}
+        </button>
+      </div>
+      <form
+        className="flex flex-col gap-2 sm:flex-row sm:items-end"
+        onSubmit={(event) => {
+          event.preventDefault();
+          search();
+        }}
+      >
+        <div className="min-w-0 flex-1">
+          <Field
+            label="Search hashes"
+            value={draft}
+            placeholder="Hash or label"
+            onChange={(event) => setDraft(event.target.value)}
+          />
+        </div>
+        <Button type="submit">Search</Button>
+      </form>
+      {open ? (
+        <>
+          {visible.length === 0 ? <p className="text-sm text-zinc-400">No hashes match this search.</p> : null}
+          {visible.map((trace) => (
             <a
               key={`${trace.label}-${trace.hash}`}
               href={trace.url}
@@ -135,13 +186,18 @@ function Report({ report }: { report: RiskReport }) {
               className="break-all rounded-xl border border-white/10 px-4 py-3 text-sm leading-6 text-[#c6f000] underline"
             >
               {trace.label}
-              <span className="mt-1 block font-mono text-xs text-zinc-300 no-underline">{trace.hash}</span>
+              <span className="mt-1 block font-mono text-xs text-zinc-300 no-underline">{foldHash(trace.hash)}</span>
             </a>
           ))}
-        </div>
+        </>
       ) : null}
-    </MaterialCard>
+    </div>
   );
+}
+
+function foldHash(hash: string) {
+  if (hash.length <= 14) return hash;
+  return `${hash.slice(0, 8)}…${hash.slice(-6)}`;
 }
 
 function riskScore(report: RiskReport): number {

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { FAUCETS } from "@/lib/config";
+import { requestPayChooser } from "@/lib/pay-open";
 
 const tabs = [
   { href: "/", label: "Home", match: (path: string) => path === "/" },
@@ -76,7 +77,10 @@ export function TabBar() {
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
                 className={`flex flex-col items-center gap-1 px-1 py-2 text-[11px] font-semibold ${active ? "text-[#c6f000]" : "text-zinc-400"}`}
-                onClick={() => setMore(false)}
+                onClick={() => {
+                  setMore(false);
+                  if (tab.href === "/pay") requestPayChooser();
+                }}
               >
                 <TabIcon name={tab.label} />
                 {tab.label}

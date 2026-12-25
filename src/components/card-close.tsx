@@ -15,19 +15,33 @@ export function CardClose({ onClose }: { onClose: () => void }) {
   );
 }
 
-export function CardOpen({ label, onOpen }: { label: string; onOpen: () => void }) {
+export function CardOpen({ label, onOpen, home = true }: { label: string; onOpen: () => void; home?: boolean }) {
+  const openButton = (
+    <button
+      type="button"
+      className="rounded-2xl border border-[#c6f000]/50 px-4 py-4 text-sm font-semibold text-[#c6f000]"
+      onClick={onOpen}
+    >
+      {label}
+    </button>
+  );
+  if (!home) {
+    return (
+      <button
+        type="button"
+        className="mt-4 w-full rounded-2xl border border-[#c6f000]/50 px-4 py-4 text-sm font-semibold text-[#c6f000]"
+        onClick={onOpen}
+      >
+        {label}
+      </button>
+    );
+  }
   return (
     <div className="mt-8 grid gap-3 sm:grid-cols-2">
       <Link href="/" className="flex items-center justify-center rounded-2xl border border-white/15 px-4 py-4 text-sm font-semibold text-white">
         Home
       </Link>
-      <button
-        type="button"
-        className="rounded-2xl border border-[#c6f000]/50 px-4 py-4 text-sm font-semibold text-[#c6f000]"
-        onClick={onOpen}
-      >
-        {label}
-      </button>
+      {openButton}
     </div>
   );
 }

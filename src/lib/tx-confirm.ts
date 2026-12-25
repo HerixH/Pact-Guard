@@ -1,8 +1,9 @@
 import { decodeEventLog, erc20Abi, getAddress, isHash, type TransactionReceipt } from "viem";
 import { pactEscrowAbi } from "@/lib/abi";
-import { serverClient } from "@/lib/chain";
-import { usdcAddress } from "@/lib/config";
+import { readPact, serverClient } from "@/lib/chain";
+import { knownEscrowAddresses, usdcAddress } from "@/lib/config";
 import { prisma } from "@/lib/prisma";
+import { formatUsdc } from "@/lib/usdc";
 
 type Transfer = { from: string; to: string; value: bigint };
 
@@ -38,6 +39,9 @@ export type ConfirmedTx = {
   note: string;
   blockNumber: string;
   confirmedAt: number | null;
+  pactId: string | null;
+  milestone: string | null;
+  escrow: string | null;
 };
 
 export type TxLookup = ConfirmedTx | { found: false; hash: string; reason: "invalid" | "missing" };
@@ -56,29 +60,46 @@ export async function confirmTransaction(raw: string): Promise<TxLookup> {
   const note = payment?.note ?? "";
   const stamp = await chainStamp(receipt);
   const transfer = pickUsdcTransfer(receipt, usdcAddress().toLowerCase());
-  const escrow = process.env.NEXT_PUBLIC_ESCROW_ADDRESS?.trim().toLowerCase();
+  const escrows = knownEscrowAddresses().map((address) => address.toLowerCase());
   let escrowTitle = "";
   let escrowDetail = "";
   let escrowTo: string | null = null;
   let escrowAmount: bigint | null = null;
-  if (escrow) {
+  let pactId: string | null = null;
+  let milestone: string | null = null;
+  let escrowAddress: string | null = null;
+  if (escrows.length > 0) {
     for (const log of receipt.logs) {
-      if (log.address.toLowerCase() !== escrow) continue;
+      const logEscrow = log.address.toLowerCase();
+      if (!escrows.includes(logEscrow)) continue;
       try {
         const decoded = decodeEventLog({ abi: pactEscrowAbi, data: log.data, topics: log.topics });
+        escrowAddress = logEscrow;
         if (decoded.eventName === "MilestoneReleased") {
+          pactId = decoded.args.pactId.toString();
+          milestone = (decoded.args.index + 1n).toString();
           escrowTitle = "Release confirmed";
-          escrowDetail = "PactGuard read this release on Base Sepolia. The contract sent the USDC.";
+          escrowDetail = `Pact #${pactId}, milestone ${milestone}. The contract sent ${formatUsdc(decoded.args.amount)} USDC to the freelancer.`;
           escrowTo = getAddress(decoded.args.freelancer).toLowerCase();
           escrowAmount = decoded.args.amount;
         } else if (decoded.eventName === "MilestoneRefunded") {
+          pactId = decoded.args.pactId.toString();
+          milestone = (decoded.args.index + 1n).toString();
           escrowTitle = "Refund confirmed";
-          escrowDetail = "PactGuard read this refund on Base Sepolia. The contract returned the USDC.";
           escrowAmount = decoded.args.amount;
+          try {
+            const pact = await readPact(Number(decoded.args.pactId), logEscrow);
+            escrowTo = pact.client.toLowerCase();
+          } catch {
+            escrowTo = transfer?.to ?? null;
+          }
+          escrowDetail = `Pact #${pactId}, milestone ${milestone}. The contract returned ${formatUsdc(decoded.args.amount)} USDC to the client.`;
         } else if (decoded.eventName === "PactCreated") {
+          pactId = decoded.args.pactId.toString();
           escrowTitle = "Escrow confirmed";
-          escrowDetail = "PactGuard read this lock on Base Sepolia. The USDC is in the contract.";
+          escrowDetail = `Pact #${pactId}. The USDC is locked in the contract.`;
           escrowAmount = decoded.args.total;
+          escrowTo = logEscrow;
         }
       } catch {
         continue;
@@ -97,6 +118,9 @@ export async function confirmTransaction(raw: string): Promise<TxLookup> {
       to: null,
       amount: null,
       note,
+      pactId: null,
+      milestone: null,
+      escrow: null,
       ...stamp,
     };
   }
@@ -112,6 +136,9 @@ export async function confirmTransaction(raw: string): Promise<TxLookup> {
       to: escrowTo ?? transfer?.to ?? null,
       amount: escrowAmount ?? transfer?.value ?? null,
       note,
+      pactId,
+      milestone,
+      escrow: escrowAddress,
       ...stamp,
     };
   }
@@ -127,6 +154,9 @@ export async function confirmTransaction(raw: string): Promise<TxLookup> {
       to: transfer.to,
       amount: transfer.value,
       note,
+      pactId: null,
+      milestone: null,
+      escrow: null,
       ...stamp,
     };
   }
@@ -141,6 +171,9 @@ export async function confirmTransaction(raw: string): Promise<TxLookup> {
     to: null,
     amount: null,
     note,
+    pactId: null,
+    milestone: null,
+    escrow: null,
     ...stamp,
   };
 }

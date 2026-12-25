@@ -5,6 +5,7 @@ import { ClosableCard } from "@/components/closable-card";
 import { Logo } from "@/components/mark";
 import { PrintReceipt } from "@/components/print-receipt";
 import { SendReceipt } from "@/components/send-receipt";
+import { reverseBasename, walletLine } from "@/lib/basename";
 import { usdcAddress } from "@/lib/config";
 import { receiptQr } from "@/lib/receipt-qr";
 import { confirmTransaction } from "@/lib/tx-confirm";
@@ -20,6 +21,9 @@ export default async function TransactionPage({ params }: { params: Promise<{ ha
   const host = headerList.get("x-forwarded-host") || headerList.get("host") || "localhost:3000";
   const proto = headerList.get("x-forwarded-proto") || (host.includes("localhost") ? "http" : "https");
   const qr = result.found ? receiptQr(`${proto}://${host}`, result.hash) : "";
+  const [fromName, toName] = result.found
+    ? await Promise.all([result.from ? reverseBasename(result.from) : null, result.to ? reverseBasename(result.to) : null])
+    : [null, null];
 
   return (
     <main className="receipt-page mx-auto max-w-3xl px-4 pt-8 pb-16 sm:px-5">
@@ -42,11 +46,14 @@ export default async function TransactionPage({ params }: { params: Promise<{ ha
             <dl className="mt-5 divide-y divide-white/10 border-y border-white/10">
               <ReceiptRow label="Status">{result.success ? "Confirmed on Base Sepolia" : "Failed on Base Sepolia"}</ReceiptRow>
               <ReceiptRow label="Amount">{result.amount !== null ? `${formatUsdc(result.amount)} USDC` : "No USDC moved"}</ReceiptRow>
+              {result.pactId ? <ReceiptRow label="Pact">#{result.pactId}</ReceiptRow> : null}
+              {result.milestone ? <ReceiptRow label="Milestone">{result.milestone}</ReceiptRow> : null}
+              {result.escrow ? <ReceiptRow label="Escrow">{result.escrow}</ReceiptRow> : null}
               <ReceiptRow label="Network">Base Sepolia · chain 84532</ReceiptRow>
               <ReceiptRow label="Confirmed">{formatConfirmed(result.confirmedAt)}</ReceiptRow>
               <ReceiptRow label="Block">{result.blockNumber}</ReceiptRow>
-              <ReceiptRow label="From">{result.from ?? "—"}</ReceiptRow>
-              <ReceiptRow label="To">{result.to ?? "—"}</ReceiptRow>
+              <ReceiptRow label="From">{result.from ? walletLine(fromName, result.from) : "—"}</ReceiptRow>
+              <ReceiptRow label="To">{result.to ? walletLine(toName, result.to) : "—"}</ReceiptRow>
               <ReceiptRow label="Token">USDC</ReceiptRow>
               <ReceiptRow label="Token contract">{usdcAddress()}</ReceiptRow>
               <ReceiptRow label="Note">{result.note || "No note"}</ReceiptRow>

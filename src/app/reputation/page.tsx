@@ -7,8 +7,8 @@ import { useAccount } from "wagmi";
 import { CardClose, CardOpen } from "@/components/card-close";
 import { MaterialCard } from "@/components/material-card";
 import { Button, Field } from "@/components/ui";
+import { WalletLabel } from "@/components/wallet-label";
 import { errorText } from "@/lib/errors";
-import { shortAddress } from "@/lib/format";
 import type { ReputationCard } from "@/lib/reputation";
 import { formatUsdc } from "@/lib/usdc";
 
@@ -100,7 +100,9 @@ export default function ReputationPage() {
       {card ? (
         <MaterialCard className="mt-4">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#c6f000]">Portable record</p>
-          <p className="mt-2 text-lg font-semibold text-white">{card.name || shortAddress(card.wallet)}</p>
+          <p className="mt-2 text-lg font-semibold text-white">
+            <WalletLabel address={card.wallet} savedName={card.name} />
+          </p>
           <p className="mt-1 break-all text-sm text-zinc-400">{card.wallet}</p>
           {card.onChain ? (
             <div className="mt-5 grid gap-6 sm:grid-cols-2">
@@ -122,32 +124,122 @@ export default function ReputationPage() {
           {card.onChain?.truncated ? (
             <p className="mt-4 text-sm text-zinc-400">Milestone counts cover the first 40 pacts. The release counter covers every release.</p>
           ) : null}
-          <div className="mt-6 border-t border-white/10 pt-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-500">Saved agreements</p>
-            <p className="mt-2 text-sm text-zinc-400">
-              {`${card.saved.asClient} as client, ${card.saved.asFreelancer} as freelancer.`}
-            </p>
-            {card.agreements.length > 0 ? (
-              <ul className="mt-3 grid gap-2">
-                {card.agreements.map((pact) => (
-                  <li key={pact.id}>
-                    <Link href={`/app/pacts/${pact.id}`} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 px-4 py-3 text-sm hover:border-[#c6f000]/40">
-                      <span className="min-w-0 truncate text-white">{pact.title}</span>
-                      <span className="shrink-0 text-xs uppercase tracking-[0.14em] text-zinc-400">{pact.role}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-3 text-sm text-zinc-400">This wallet has no saved agreements in this app.</p>
-            )}
-          </div>
+          <SavedAgreements key={card.wallet} card={card} />
           <Button className="mt-5" variant="ghost" onClick={() => void copyLink()}>
             Copy portable link
           </Button>
         </MaterialCard>
       ) : null}
     </main>
+  );
+}
+
+type AgreementFilter = "all" | "client" | "freelancer";
+
+const agreementFilters: { id: AgreementFilter; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "client", label: "Client" },
+  { id: "freelancer", label: "Freelancer" },
+];
+
+function SavedAgreements({ card }: { card: ReputationCard }) {
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [query, setQuery] = useState("");
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [filter, setFilter] = useState<AgreementFilter>("all");
+  const needle = query.trim().toLowerCase();
+  const visible = card.agreements.filter((pact) => {
+    if (filter !== "all" && pact.role !== filter) return false;
+    if (!needle) return true;
+    return pact.title.toLowerCase().includes(needle) || pact.role.includes(needle);
+  });
+
+  function search() {
+    setQuery(draft);
+    setOpen(true);
+  }
+
+  return (
+    <div className="mt-6 border-t border-white/10 pt-4">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-500">Saved agreements</p>
+        <button
+          type="button"
+          className="text-xs font-semibold uppercase tracking-[0.14em] text-[#c6f000]"
+          onClick={() => setOpen((value) => !value)}
+        >
+          {open ? "Fold" : "Open"}
+        </button>
+      </div>
+      <p className="mt-2 text-sm text-zinc-400">
+        {`${card.saved.asClient} as client, ${card.saved.asFreelancer} as freelancer.`}
+      </p>
+      <form
+        className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end"
+        onSubmit={(event) => {
+          event.preventDefault();
+          search();
+        }}
+      >
+        <div className="min-w-0 flex-1">
+          <Field
+            label="Search agreements"
+            value={draft}
+            placeholder="Title or role"
+            onChange={(event) => setDraft(event.target.value)}
+          />
+        </div>
+        <Button type="submit">Search</Button>
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={() => {
+            setFilterOpen((value) => !value);
+            setOpen(true);
+          }}
+        >
+          Filter
+        </Button>
+      </form>
+      {filterOpen ? (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {agreementFilters.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => {
+                setFilter(item.id);
+                setOpen(true);
+              }}
+              className={`rounded-full px-3 py-1.5 text-xs font-semibold ${filter === item.id ? "bg-[#c6f000] text-black" : "border border-white/15 text-white"}`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {open ? (
+        <div className="mt-3">
+          {card.agreements.length === 0 ? (
+            <p className="text-sm text-zinc-400">This wallet has no saved agreements in this app.</p>
+          ) : visible.length === 0 ? (
+            <p className="text-sm text-zinc-400">No agreements match this search or filter.</p>
+          ) : (
+            <ul className="grid gap-2">
+              {visible.map((pact) => (
+                <li key={`${pact.escrow}:${pact.id}`}>
+                  <Link href={`/app/pacts/${pact.id}?escrow=${pact.escrow}`} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 px-4 py-3 text-sm hover:border-[#c6f000]/40">
+                    <span className="min-w-0 truncate text-white">{pact.title}</span>
+                    <span className="shrink-0 text-xs uppercase tracking-[0.14em] text-zinc-400">{pact.role}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ) : null}
+    </div>
   );
 }
 

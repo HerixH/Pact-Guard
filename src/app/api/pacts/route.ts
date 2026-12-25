@@ -3,6 +3,7 @@ import { getAddress, isAddress } from "viem";
 import { z } from "zod";
 import { assertSignature } from "@/lib/auth";
 import { readPact } from "@/lib/chain";
+import { pactHref } from "@/lib/config";
 import { toErrorResponse } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
 import { isEmail } from "@/lib/format";
@@ -29,6 +30,7 @@ const emailField = z
 
 const bodySchema = z.object({
   pactId: z.number().int().nonnegative(),
+  escrow: z.string().trim().min(1),
   title: z.string().trim().min(1).max(140),
   summary: z.string().trim().max(2000),
   clientName: nameField,
@@ -59,6 +61,7 @@ export async function POST(request: Request) {
     const body = bodySchema.parse(await request.json());
     const payload = {
       pactId: body.pactId,
+      escrow: body.escrow,
       title: body.title,
       summary: body.summary,
       clientName: body.clientName,
@@ -68,7 +71,8 @@ export async function POST(request: Request) {
       milestones: body.milestones,
     };
     const signer = await assertSignature("save-pact", body.wallet, body.nonce, payload, body.signature);
-    const chain = await readPact(body.pactId);
+    const chain = await readPact(body.pactId, body.escrow);
+    const escrow = chain.escrow.toLowerCase();
     if (getAddress(signer) !== chain.client) throw new Error("Only the client can save this agreement");
 
     const ordered = [...body.milestones].sort((left, right) => left.index - right.index);
@@ -96,8 +100,9 @@ export async function POST(request: Request) {
       freelancerEmail: body.freelancerEmail || freelancerProfile?.email || "",
     };
     await prisma.pactRecord.upsert({
-      where: { id: body.pactId },
+      where: { escrow_id: { escrow, id: body.pactId } },
       create: {
+        escrow,
         id: body.pactId,
         client,
         freelancer,
@@ -106,7 +111,7 @@ export async function POST(request: Request) {
         summary: body.summary,
         termsHash,
         ...names,
-        milestones: { create: ordered },
+        milestones: { create: ordered.map((milestone) => ({ ...milestone, escrow })) },
       },
       update: {
         title: body.title,
@@ -115,12 +120,12 @@ export async function POST(request: Request) {
         ...names,
         milestones: {
           deleteMany: {},
-          create: ordered,
+          create: ordered.map((milestone) => ({ ...milestone, escrow })),
         },
       },
     });
 
-    const link = `${originFrom(request)}/app/pacts/${body.pactId}`;
+    const link = `${originFrom(request)}${pactHref(body.pactId, escrow)}`;
     const clientLabel = names.clientName || client;
     const freelancerLabel = names.freelancerName || freelancer;
     const locked = formatUsdc(ordered.reduce((sum, milestone) => sum + BigInt(milestone.amount), 0n));

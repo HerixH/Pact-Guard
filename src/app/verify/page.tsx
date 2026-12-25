@@ -5,6 +5,7 @@ import { useAccount, useSignMessage } from "wagmi";
 import { CardClose, CardOpen } from "@/components/card-close";
 import { MaterialCard } from "@/components/material-card";
 import { WalletButton } from "@/components/wallet-button";
+import { SourceList } from "@/components/source-list";
 import { Button, Field, TextArea } from "@/components/ui";
 import { postJson } from "@/lib/client-api";
 import { errorText } from "@/lib/errors";
@@ -16,6 +17,7 @@ type Review = {
   question: string;
   summary: string;
   checklist: { item: string; met: boolean; note: string }[];
+  sources?: { title: string; url: string }[];
 };
 
 type Verification = {
@@ -78,7 +80,7 @@ export default function VerifyPage() {
     <main className="mx-auto max-w-3xl px-4 pt-8 pb-16 sm:px-5">
       <h1 className="font-display text-[clamp(2.5rem,10vw,4.5rem)] uppercase leading-none text-white">Verify</h1>
       <p className="mt-4 max-w-xl text-sm leading-6 text-zinc-400">
-        PactGuard reads a deliverable against the criteria. The review is advisory. It never moves USDC.
+        PactGuard reads a deliverable against the criteria. Linked pages are read when Exa is configured. The review is advisory. It never moves USDC.
       </p>
 
       {!isConnected || !address ? (
@@ -139,6 +141,7 @@ export default function VerifyPage() {
               ))}
             </ul>
           ) : null}
+          <SourceList sources={current.sources} />
         </MaterialCard>
       ) : null}
 

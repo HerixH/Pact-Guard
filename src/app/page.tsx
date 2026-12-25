@@ -3,27 +3,59 @@ import { Mark } from "@/components/mark";
 import { MaterialCard } from "@/components/material-card";
 import { IconBadge } from "@/components/ui";
 import { flow, products } from "@/lib/content";
+import { formatUsdc } from "@/lib/usdc";
+import { baseStats } from "@/lib/volume";
 
-export default function HomePage() {
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  const stats = await baseStats();
   return (
     <main>
-      <section className="mx-auto flex max-w-5xl flex-col items-center px-4 pt-10 text-center sm:px-5 md:pt-16">
-        <Mark className="h-28 w-28 sm:h-36 sm:w-36" />
-        <h1 className="mt-4 w-full font-display text-[clamp(2.15rem,11vw,6rem)] uppercase leading-[0.88] text-white">PactGuard</h1>
-        <p className="mt-6 max-w-3xl text-xl font-semibold leading-tight text-white sm:text-3xl md:text-4xl">
+      <section className="mx-auto flex max-w-5xl flex-col items-center px-4 pt-8 text-center sm:px-5 md:pt-10">
+        <Mark className="h-14 w-14 sm:h-16 sm:w-16" />
+        <h1 className="mt-3 w-full font-display text-[clamp(2rem,6vw,3.25rem)] uppercase leading-[0.92] text-white">PactGuard</h1>
+        <p className="mt-3 max-w-2xl text-xl font-semibold leading-tight tracking-[-0.02em] text-white sm:text-2xl">
           The trust infrastructure for digital commerce.
         </p>
-        <p className="mt-5 max-w-2xl text-sm leading-6 text-zinc-400 sm:text-base">
+        <p className="mt-3 max-w-xl text-sm leading-6 text-zinc-400">
           AI-powered programmable escrow. PactGuard protects digital agreements by combining AI-powered verification
           with blockchain-based escrow and settlement.
         </p>
-        <div className="mt-8 flex w-full max-w-md flex-col gap-3 sm:max-w-none sm:flex-row sm:justify-center">
-          <Link href="/app/new" className="rounded-xl bg-[#c6f000] px-6 py-3.5 text-center text-sm font-semibold text-black">
+        <div className="mt-5 flex w-full max-w-md flex-col gap-2 sm:max-w-none sm:flex-row sm:justify-center">
+          <Link href="/app/new" className="inline-flex items-center justify-center rounded-full bg-[#c6f000] px-5 py-2.5 text-sm font-semibold text-black">
             Start a pact
           </Link>
-          <Link href="/app" className="rounded-xl border border-[#c6f000]/50 px-6 py-3.5 text-center text-sm font-semibold text-[#c6f000]">
+          <Link href="/app" className="inline-flex items-center justify-center rounded-full border border-[#c6f000]/50 px-5 py-2.5 text-sm font-semibold text-[#c6f000]">
             Open escrow
           </Link>
+        </div>
+        <div className="mt-6 w-full max-w-2xl rounded-[28px] border border-black/10 bg-white px-5 py-4 text-left text-black shadow-[0_18px_50px_rgba(0,0,0,0.08)]">
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.18em]">Transacted on Base</p>
+              <p className="mt-1 text-sm">Pay and escrow on Base.</p>
+            </div>
+            <span className="rounded-full bg-black/5 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em]">
+              Base
+            </span>
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-4">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-black/55">Volume on the blockchain</p>
+              <p className="mt-1 font-display text-3xl leading-none">
+                {formatUsdc(stats.volume)}
+                <span className="ml-2 align-middle font-sans text-sm font-semibold tracking-normal">USDC</span>
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-black/55">Settlement</p>
+              <p className="mt-1 font-display text-3xl leading-none">
+                {stats.settlementSeconds}
+                <span className="ml-1 align-middle font-sans text-sm font-semibold tracking-normal">s</span>
+              </p>
+            </div>
+          </div>
         </div>
       </section>
 

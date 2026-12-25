@@ -9,11 +9,12 @@ import { CardClose, CardOpen } from "@/components/card-close";
 import { MaterialCard } from "@/components/material-card";
 import { WalletButton } from "@/components/wallet-button";
 import { Button, Field, TextArea } from "@/components/ui";
+import { WalletLabel } from "@/components/wallet-label";
 import { pactEscrowAbi } from "@/lib/abi";
 import { postJson } from "@/lib/client-api";
-import { escrowAddress, FAUCETS, usdcAddress } from "@/lib/config";
+import { escrowAddress, FAUCETS, pactHref, usdcAddress } from "@/lib/config";
 import { errorText } from "@/lib/errors";
-import { shortAddress, isEmail, sameAddress, partyLine } from "@/lib/format";
+import { isEmail, sameAddress, partyLine } from "@/lib/format";
 import { signedBody } from "@/lib/sign";
 import { termsHashOf } from "@/lib/terms";
 import { formatUsdc, parseUsdc } from "@/lib/usdc";
@@ -326,11 +327,11 @@ export default function NewPactPage() {
       });
       const receipt = await publicClient.waitForTransactionReceipt({ hash: created });
       const pactId = pactIdFromReceipt(receipt);
-      const payload = { pactId: Number(pactId), title: terms.title, summary: terms.summary, ...people, milestones: normalized };
+      const payload = { pactId: Number(pactId), escrow, title: terms.title, summary: terms.summary, ...people, milestones: normalized };
       const signed = await signedBody(signMessageAsync, "save-pact", address, payload);
       await postJson("/api/pacts", { ...payload, ...signed });
       window.localStorage.removeItem(draftKey);
-      router.push(`/app/pacts/${pactId.toString()}`);
+      router.push(pactHref(pactId.toString(), escrow));
     } catch (error) {
       setNotice(errorText(error));
     } finally {
@@ -474,7 +475,7 @@ export default function NewPactPage() {
                 {clientEmail.trim() ? ` · ${clientEmail.trim()}` : ""}
               </p>
               <p className="mt-1 text-sm text-zinc-300">
-                Freelancer {freelancerName.trim() || shortAddress(freelancer)}
+                Freelancer {freelancerName.trim() ? freelancerName.trim() : <WalletLabel address={freelancer} />}
                 {freelancerEmail.trim() ? ` · ${freelancerEmail.trim()}` : ""}
               </p>
               <ul className="mt-3 grid gap-2">
@@ -594,7 +595,9 @@ function FreelancerSeat({
       <p className="mt-2 text-sm leading-6 text-zinc-400">
         {open
           ? "This seat is open. Use a freelancer from an earlier pact, or enter a different one."
-          : partyLine(freelancerName, freelancer)}
+          : freelancerName.trim()
+            ? partyLine(freelancerName, freelancer)
+            : <WalletLabel address={freelancer} />}
         {!open && freelancerEmail.trim() ? ` · ${freelancerEmail.trim()}` : ""}
       </p>
       {known.length > 0 ? (
@@ -608,7 +611,7 @@ function FreelancerSeat({
                 className={`rounded-full px-3 py-1.5 text-sm ${selected ? "bg-[#c6f000] text-black" : "bg-white/10 text-white hover:bg-white/15"}`}
                 onClick={() => onChoose(person)}
               >
-                {person.name || shortAddress(person.wallet)}
+                {person.name || <WalletLabel address={person.wallet} />}
               </button>
             );
           })}

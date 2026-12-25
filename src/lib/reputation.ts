@@ -1,7 +1,7 @@
 import { getAddress, isAddress, type Address } from "viem";
 import { pactEscrowAbi } from "@/lib/abi";
 import { serverClient } from "@/lib/chain";
-import { serverEscrowAddress } from "@/lib/config-server";
+import { serverEscrowAddresses } from "@/lib/config-server";
 import { asChainPact } from "@/lib/pact-view";
 import { prisma } from "@/lib/prisma";
 
@@ -22,7 +22,7 @@ export type ReputationCard = {
     disputed: number;
   };
   saved: { asClient: number; asFreelancer: number };
-  agreements: { id: number; title: string; role: "client" | "freelancer" }[];
+  agreements: { id: number; escrow: string; title: string; role: "client" | "freelancer" }[];
 };
 
 export async function reputationFor(wallet: string): Promise<ReputationCard | null> {
@@ -47,6 +47,7 @@ export async function reputationFor(wallet: string): Promise<ReputationCard | nu
     },
     agreements: savedPacts.map((pact) => ({
       id: pact.id,
+      escrow: pact.escrow,
       title: pact.title,
       role: pact.client === key ? ("client" as const) : ("freelancer" as const),
     })),
@@ -54,44 +55,56 @@ export async function reputationFor(wallet: string): Promise<ReputationCard | nu
 }
 
 async function readChain(address: Address): Promise<ReputationCard["onChain"]> {
-  let escrow: Address;
+  let escrows: Address[];
   try {
-    escrow = serverEscrowAddress();
+    escrows = serverEscrowAddresses();
   } catch {
     return null;
   }
   const client = serverClient();
-  const [releasedCount, releasedVolume, ids] = await Promise.all([
-    client.readContract({ address: escrow, abi: pactEscrowAbi, functionName: "releasedCount", args: [address] }),
-    client.readContract({ address: escrow, abi: pactEscrowAbi, functionName: "releasedVolume", args: [address] }),
-    client.readContract({ address: escrow, abi: pactEscrowAbi, functionName: "getPartyPacts", args: [address] }),
-  ]);
-  const limited = ids.slice(0, 40);
-  const rows = await Promise.all(
-    limited.map((id) =>
-      client.readContract({ address: escrow, abi: pactEscrowAbi, functionName: "getPact", args: [id] }),
-    ),
-  );
   const counts = { asClient: 0, asFreelancer: 0, funded: 0, submitted: 0, released: 0, refunded: 0, disputed: 0 };
   const key = address.toLowerCase();
-  for (const row of rows) {
-    const pact = asChainPact(row);
-    if (pact.client.toLowerCase() === key) counts.asClient += 1;
-    if (pact.freelancer.toLowerCase() === key) counts.asFreelancer += 1;
-    for (const status of pact.statuses) {
-      const code = Number(status);
-      if (code === 1) counts.funded += 1;
-      if (code === 2) counts.submitted += 1;
-      if (code === 3) counts.released += 1;
-      if (code === 4) counts.refunded += 1;
-      if (code === 5) counts.disputed += 1;
+  let releasedCount = 0n;
+  let releasedVolume = 0n;
+  let pactCount = 0;
+  let truncated = false;
+
+  for (const escrow of escrows) {
+    const [count, volume, ids] = await Promise.all([
+      client.readContract({ address: escrow, abi: pactEscrowAbi, functionName: "releasedCount", args: [address] }),
+      client.readContract({ address: escrow, abi: pactEscrowAbi, functionName: "releasedVolume", args: [address] }),
+      client.readContract({ address: escrow, abi: pactEscrowAbi, functionName: "getPartyPacts", args: [address] }),
+    ]);
+    releasedCount += count;
+    releasedVolume += volume;
+    pactCount += ids.length;
+    const limited = ids.slice(0, 40);
+    if (ids.length > limited.length) truncated = true;
+    const rows = await Promise.all(
+      limited.map((id) =>
+        client.readContract({ address: escrow, abi: pactEscrowAbi, functionName: "getPact", args: [id] }),
+      ),
+    );
+    for (const row of rows) {
+      const pact = asChainPact(row);
+      if (pact.client.toLowerCase() === key) counts.asClient += 1;
+      if (pact.freelancer.toLowerCase() === key) counts.asFreelancer += 1;
+      for (const status of pact.statuses) {
+        const code = Number(status);
+        if (code === 1) counts.funded += 1;
+        if (code === 2) counts.submitted += 1;
+        if (code === 3) counts.released += 1;
+        if (code === 4) counts.refunded += 1;
+        if (code === 5) counts.disputed += 1;
+      }
     }
   }
+
   return {
     releasedCount: releasedCount.toString(),
     releasedVolume: releasedVolume.toString(),
-    pactCount: ids.length,
-    truncated: ids.length > limited.length,
+    pactCount,
+    truncated,
     ...counts,
   };
 }

@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { Logo } from "@/components/mark";
 import { useTheme } from "@/components/theme";
+import { WalletProfilePanel } from "@/components/profile-card";
 import { WalletButton } from "@/components/wallet-button";
+import { requestPayChooser } from "@/lib/pay-open";
 
 const links = [
   { href: "/#flow", label: "Flow" },
@@ -31,7 +33,12 @@ export function Header() {
                 {link.label}
               </a>
             ) : (
-              <Link key={link.href} href={link.href} className="hover:text-white">
+              <Link
+                key={link.href}
+                href={link.href}
+                className="hover:text-white"
+                onClick={link.href === "/pay" ? () => requestPayChooser() : undefined}
+              >
                 {link.label}
               </Link>
             ),
@@ -56,6 +63,7 @@ export function Header() {
           <WalletButton />
         </div>
       </div>
+      <WalletProfilePanel />
     </header>
   );
 }

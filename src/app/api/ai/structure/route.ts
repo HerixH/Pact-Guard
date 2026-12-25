@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { completeJson } from "@/lib/ai";
 import { assertSignature } from "@/lib/auth";
+import { searchPublic } from "@/lib/exa";
 import { toErrorResponse } from "@/lib/http";
 import { fitAmounts, formatUsdc, parseUsdc } from "@/lib/usdc";
 
@@ -35,9 +36,31 @@ export async function POST(request: Request) {
     const budget = parseUsdc(body.budget);
     await assertSignature("structure", body.wallet, body.nonce, { description: body.description, budget: body.budget }, body.signature);
 
+    const web = await searchPublic(body.description);
     const model = await completeJson(
-      'You structure freelance agreements for escrow. Reply with JSON only: {"title": string, "summary": string, "milestones": [{"title": string, "description": string, "criteria": string, "amount": number}]}. amount is USDC. Use 2 to 5 milestones. criteria is the acceptance test. Do not include payment instructions.',
-      `Budget USDC: ${body.budget}\n\n${body.description}`,
+      "You structure freelance agreements for escrow. amount is USDC. Use 2 to 5 milestones. criteria is the acceptance test. Do not include payment instructions.",
+      `Budget USDC: ${body.budget}\n\n${body.description}${web.excerpt ? `\n\nPublic pages related to this brief:\n${web.excerpt}` : ""}`,
+      {
+        type: "object",
+        properties: {
+          title: { type: "string" },
+          summary: { type: "string" },
+          milestones: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                title: { type: "string" },
+                description: { type: "string" },
+                criteria: { type: "string" },
+                amount: { type: "number" },
+              },
+              required: ["title", "criteria", "amount"],
+            },
+          },
+        },
+        required: ["title", "summary", "milestones"],
+      },
     );
 
     if (!model) {

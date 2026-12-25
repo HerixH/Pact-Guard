@@ -31,11 +31,15 @@ export default function AboutPage() {
           total in one transaction. A milestone can be submitted, released by the client, refunded by the client before submission, or
           disputed by either party.
         </p>
-        <p>A dispute only freezes that milestone. This version has no arbitrator and no admin key that can move funds.</p>
+        <p>
+          A dispute freezes that milestone. If nobody acts for 2 hours, the USDC returns to the client. If a funded or submitted milestone
+          gets no response for 3 hours, the USDC also returns to the client. Anyone can send that return. This version has no arbitrator and
+          no admin key that can move funds.
+        </p>
       </InfoSection>
       <InfoSection title="Pay, Verify, Risk, and Reputation">
         <p>
-          Pay sends testnet USDC from the connected wallet and stores a receipt. Verify checks a deliverable against criteria. Risk reads a
+          Pay sends testnet USDC from the connected wallet and stores a receipt. A request link opens Pay with the recipient, amount, and note already filled, and the payer sends from their own wallet. Verify checks a deliverable against criteria. Risk reads a
           wallet or a transaction on Base Sepolia, including recent activity that is not a PactGuard pact. Reputation is a public card: the on-chain count and volume of milestones released to a
           wallet, plus the pact counts around it. None of these move funds except Pay, and Pay only moves what the wallet signs.
         </p>

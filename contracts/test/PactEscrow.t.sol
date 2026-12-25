@@ -173,4 +173,73 @@ contract PactEscrowTest is Test {
         vm.expectRevert(PactEscrow.NotFreelancer.selector);
         escrow.submit(pactId, 0, keccak256("evidence"));
     }
+
+    function test_revert_reclaimBeforeDisputeWindow() public {
+        uint256 pactId = _create();
+        vm.prank(client);
+        escrow.dispute(pactId, 0);
+        vm.expectRevert(PactEscrow.TimeoutOpen.selector);
+        escrow.reclaim(pactId, 0);
+    }
+
+    function test_reclaim_returnsDisputedMilestoneAfterTwoHours() public {
+        uint256 pactId = _create();
+        vm.prank(freelancer);
+        escrow.dispute(pactId, 0);
+        vm.warp(block.timestamp + 2 hours);
+        vm.prank(stranger);
+        escrow.reclaim(pactId, 0);
+        assertEq(token.balanceOf(client), 9_400e6);
+        (, , , , , , uint8[] memory statuses,) = escrow.getPact(pactId);
+        assertEq(statuses[0], uint8(PactEscrow.MilestoneStatus.Refunded));
+    }
+
+    function test_reclaim_returnsUnansweredFundedMilestoneAfterThreeHours() public {
+        uint256 pactId = _create();
+        vm.warp(block.timestamp + 3 hours);
+        escrow.reclaim(pactId, 0);
+        assertEq(token.balanceOf(client), 9_400e6);
+    }
+
+    function test_reclaim_returnsUnansweredSubmissionAfterThreeHours() public {
+        uint256 pactId = _create();
+        vm.prank(freelancer);
+        escrow.submit(pactId, 0, keccak256("evidence"));
+        vm.warp(block.timestamp + 3 hours);
+        escrow.reclaim(pactId, 0);
+        assertEq(token.balanceOf(client), 9_400e6);
+        assertEq(token.balanceOf(freelancer), 0);
+    }
+
+    function test_revert_reclaimSubmittedMilestoneBeforeThreeHours() public {
+        uint256 pactId = _create();
+        vm.prank(freelancer);
+        escrow.submit(pactId, 0, keccak256("evidence"));
+        vm.warp(block.timestamp + 2 hours);
+        vm.expectRevert(PactEscrow.TimeoutOpen.selector);
+        escrow.reclaim(pactId, 0);
+    }
+
+    function test_release_stillPaysBeforeReclaim() public {
+        uint256 pactId = _create();
+        vm.prank(freelancer);
+        escrow.submit(pactId, 0, keccak256("evidence"));
+        vm.warp(block.timestamp + 3 hours);
+        vm.prank(client);
+        escrow.release(pactId, 0);
+        assertEq(token.balanceOf(freelancer), 400e6);
+    }
+
+    function test_revert_laterMilestoneClockStartsAfterPreviousSettles() public {
+        uint256 pactId = _create();
+        vm.warp(block.timestamp + 3 hours);
+        vm.expectRevert(PactEscrow.ClockClosed.selector);
+        escrow.reclaim(pactId, 1);
+
+        vm.prank(client);
+        escrow.refund(pactId, 0);
+        vm.warp(block.timestamp + 3 hours);
+        escrow.reclaim(pactId, 1);
+        assertEq(token.balanceOf(client), 10_000e6);
+    }
 }

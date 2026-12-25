@@ -8,10 +8,11 @@ datasource db {
 }
 
 model PactRecord {
-  id         Int                @id
-  client     String
-  freelancer String
-  token      String
+  escrow           String
+  id               Int
+  client           String
+  freelancer       String
+  token            String
   title            String
   summary          String
   termsHash        String
@@ -21,6 +22,8 @@ model PactRecord {
   freelancerEmail  String             @default("")
   createdAt        DateTime           @default(now())
   milestones       MilestoneRecord[]
+
+  @@id([escrow, id])
 }
 
 model Profile {
@@ -32,6 +35,7 @@ model Profile {
 
 model MilestoneRecord {
   id           Int        @id @default(autoincrement())
+  escrow       String
   pactId       Int
   index        Int
   title        String
@@ -41,9 +45,9 @@ model MilestoneRecord {
   evidenceText String?
   evidenceHash String?
   aiReview     String?
-  pact         PactRecord @relation(fields: [pactId], references: [id], onDelete: Cascade)
+  pact         PactRecord @relation(fields: [escrow, pactId], references: [escrow, id], onDelete: Cascade)
 
-  @@unique([pactId, index])
+  @@unique([escrow, pactId, index])
 }
 
 model UsedSignature {

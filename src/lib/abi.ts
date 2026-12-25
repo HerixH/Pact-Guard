@@ -58,6 +58,27 @@ export const pactEscrowAbi = [
   },
   {
     type: "function",
+    name: "reclaim",
+    stateMutability: "nonpayable",
+    inputs: [
+      { name: "pactId", type: "uint256" },
+      { name: "index", type: "uint256" },
+    ],
+    outputs: [],
+  },
+  {
+    type: "function",
+    name: "milestoneClocks",
+    stateMutability: "view",
+    inputs: [{ name: "pactId", type: "uint256" }],
+    outputs: [
+      { name: "waitingSince", type: "uint64[]" },
+      { name: "disputeWindow", type: "uint64" },
+      { name: "responseWindow", type: "uint64" },
+    ],
+  },
+  {
+    type: "function",
     name: "getPartyPacts",
     stateMutability: "view",
     inputs: [{ name: "party", type: "address" }],
@@ -164,6 +185,8 @@ export const pactEscrowAbi = [
   { type: "error", name: "NotParty", inputs: [] },
   { type: "error", name: "BadStatus", inputs: [] },
   { type: "error", name: "EmptyEvidence", inputs: [] },
+  { type: "error", name: "TimeoutOpen", inputs: [] },
+  { type: "error", name: "ClockClosed", inputs: [] },
 ] as const;
 
 export const MILESTONE_STATUS = ["None", "Funded", "Submitted", "Released", "Refunded", "Disputed"] as const;

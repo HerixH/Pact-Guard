@@ -7,7 +7,7 @@ export const products = [
   },
   {
     name: "PactGuard Pay",
-    detail: "Send testnet USDC from your wallet",
+    detail: "Send or request testnet USDC from a wallet",
     available: true,
     href: "/pay",
   },

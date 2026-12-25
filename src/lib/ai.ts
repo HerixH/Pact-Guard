@@ -1,34 +1,38 @@
-export async function completeJson(system: string, user: string): Promise<unknown | null> {
-  const key = process.env.OPENAI_API_KEY?.trim();
+function apiKey(): string {
+  return process.env.EXA_API_KEY?.trim() ?? "";
+}
+
+export async function completeJson(
+  system: string,
+  user: string,
+  outputSchema: Record<string, unknown>,
+): Promise<unknown | null> {
+  const key = apiKey();
   if (!key) return null;
 
-  const base = (process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/$/, "");
-  const model = process.env.OPENAI_MODEL || "gpt-4o-mini";
-  const response = await fetch(`${base}/chat/completions`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${key}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model,
-      temperature: 0.2,
-      response_format: { type: "json_object" },
-      messages: [
-        { role: "system", content: system },
-        { role: "user", content: user },
-      ],
-    }),
-  });
-
-  if (!response.ok) {
-    throw new Error("The model could not structure this request");
+  try {
+    const response = await fetch("https://api.exa.ai/answer", {
+      method: "POST",
+      headers: {
+        "x-api-key": key,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        query: user.slice(0, 8000),
+        systemPrompt: system,
+        outputSchema,
+        text: false,
+      }),
+      signal: AbortSignal.timeout(30_000),
+    });
+    if (!response.ok) return null;
+    const data = (await response.json()) as { answer?: unknown };
+    if (data.answer && typeof data.answer === "object") return data.answer;
+    if (typeof data.answer === "string") return JSON.parse(stripFence(data.answer));
+    return null;
+  } catch {
+    return null;
   }
-
-  const data = (await response.json()) as { choices?: { message?: { content?: string } }[] };
-  const content = data.choices?.[0]?.message?.content;
-  if (!content) throw new Error("The model returned an empty response");
-  return JSON.parse(stripFence(content));
 }
 
 function stripFence(content: string): string {

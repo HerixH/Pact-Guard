@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
 import { Logo } from "@/components/mark";
+import { requestPayChooser } from "@/lib/pay-open";
 
 const columns = [
   {
@@ -47,7 +50,11 @@ export function Footer() {
               <ul className="mt-3 grid gap-2 text-sm">
                 {column.links.map((link) => (
                   <li key={link.href}>
-                    <Link className="text-zinc-300 hover:text-white" href={link.href}>
+                    <Link
+                      className="text-zinc-300 hover:text-white"
+                      href={link.href}
+                      onClick={link.href === "/pay" ? () => requestPayChooser() : undefined}
+                    >
                       {link.label}
                     </Link>
                   </li>

@@ -12,7 +12,7 @@ npx prisma migrate dev --name init
 npm run dev
 ```
 
-Copy `.env.example` to `.env` if you do not already have one. Without `OPENAI_API_KEY`, the app still runs: milestones are edited by hand, and the review step says automated review is unavailable.
+Copy `.env.example` to `.env` if you do not already have one. With `EXA_API_KEY`, PactGuard reads linked pages and writes the review. Without it, milestones are edited by hand, and the review step says automated review is unavailable.
 
 ## Contract
 
