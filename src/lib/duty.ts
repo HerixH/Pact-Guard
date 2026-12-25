@@ -26,9 +26,10 @@ export function duty(status: number, isClient: boolean, isFreelancer: boolean, t
       : "Waiting for the client to release payment.";
   }
   if (status === 5) {
-    return timeouts
-      ? "This milestone is frozen. If nobody acts for 2 hours, the USDC returns to the client."
-      : "This milestone is frozen on the earlier escrow. That contract cannot return the USDC after a dispute.";
+    if (!timeouts) return "This milestone is frozen on the earlier escrow. That contract cannot return the USDC after a dispute.";
+    if (isClient) return "You cannot release or refund. When the timer ends, the USDC returns to your wallet.";
+    if (isFreelancer) return "You cannot submit. When the timer ends, the USDC returns to the client.";
+    return "This milestone is frozen. When the timer ends, the USDC returns to the client.";
   }
   if (timeouts && status === 1) return "Waiting for the freelancer. If there is no response for 3 hours, the USDC returns to the client.";
   if (timeouts && status === 2) return "Waiting for the client. If there is no response for 3 hours, the USDC returns to the client.";

@@ -347,10 +347,22 @@ export default function PactPage() {
   const isFreelancer = sameAddress(chain?.freelancer, address);
   const timeoutReady = Boolean(clock?.enforceable);
   const earlierEscrow = Boolean(escrow && escrow.toLowerCase() === PREVIOUS_ESCROW_ADDRESS.toLowerCase());
+  const disputedNow = Boolean(chain?.statuses.some((status) => Number(status) === 5));
   const activeIndex = chain?.statuses.findIndex((status) => {
     const value = Number(status);
     return value === 5 || value === 1 || value === 2;
   }) ?? -1;
+  const roleLine = !chain || !address
+    ? null
+    : disputedNow && isClient
+      ? "You are the client. This dispute locks release and refund until the timer ends."
+      : disputedNow && isFreelancer
+        ? "You are the freelancer. This dispute locks submit until the timer ends."
+        : isClient
+          ? "You are the client. You release or refund."
+          : isFreelancer
+            ? "You are the freelancer. You submit evidence."
+            : "You can read this pact. Only the parties can act.";
 
   return (
     <main className="mx-auto max-w-3xl px-4 pt-6 pb-16 sm:px-5 sm:pt-8 md:pb-24">
@@ -374,10 +386,8 @@ export default function PactPage() {
       </div>
       <h1 className="mt-2 break-words text-2xl font-semibold text-white sm:text-4xl">{record?.title || "Untitled pact"}</h1>
       <p className="mt-3 text-sm leading-6 text-zinc-400">{record?.summary || "Agreement text has not been saved for this pact."}</p>
-      {chain && address ? (
-        <p className="mt-3 text-sm font-semibold text-[#c6f000]">
-          {isClient ? "You are the client. You release or refund." : isFreelancer ? "You are the freelancer. You submit evidence." : "You can read this pact. Only the parties can act."}
-        </p>
+      {roleLine ? (
+        <p className="mt-3 text-sm font-semibold text-[#c6f000]">{roleLine}</p>
       ) : null}
       {escrow && (pactQuery.isLoading || (!requested && preferredQuery.isError && fallbackQuery.isLoading)) ? <p className="mt-6 text-sm text-zinc-400">Reading Base Sepolia…</p> : null}
 
@@ -493,6 +503,30 @@ export default function PactPage() {
                         </span>
                       </div>
                     </div>
+                    {status === 5 ? (
+                      <DisputeAction
+                        amount={formatUsdc(amount)}
+                        timedOut={timedOut}
+                        timeoutReady={timeoutReady}
+                        clockPending={clockLoading || nowSeconds === null}
+                        connected={Boolean(address)}
+                        isClient={isClient}
+                        isFreelancer={isFreelancer}
+                        busy={busy}
+                        hidden={pending?.index === index}
+                        onReclaim={() => openPending("reclaim", index)}
+                      />
+                    ) : null}
+                    {status === 5 && pending?.index === index ? (
+                      <ActionReview
+                        action={pending.action}
+                        amount={formatUsdc(amount)}
+                        busy={busy}
+                        isClient={isClient}
+                        onConfirm={() => void act("reclaim", index)}
+                        onBack={() => setPending(null)}
+                      />
+                    ) : null}
                     {stored?.description ? (
                       <div className="mt-4">
                         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-500">Work</p>
@@ -602,7 +636,7 @@ export default function PactPage() {
                         Review dispute
                       </Button>
                     ) : null}
-                    {timeoutReady && clock && !(isClient && status === 1 && timedOut) ? (
+                    {timeoutReady && clock && status !== 5 && !(isClient && status === 1 && timedOut) ? (
                       <TimeoutNote
                         status={status}
                         waitingSince={BigInt(clock.waitingSince[index] ?? 0)}
@@ -616,7 +650,7 @@ export default function PactPage() {
                         onReclaim={() => openPending("reclaim", index)}
                       />
                     ) : null}
-                    {pending?.index === index ? (
+                    {pending?.index === index && status !== 5 ? (
                       <ActionReview
                         action={pending.action}
                         amount={formatUsdc(amount)}
@@ -634,7 +668,42 @@ export default function PactPage() {
               })}
             </div>
           ) : (
-            <p className="mt-3 text-sm leading-6 text-zinc-400">{lead.text}</p>
+            <div className="mt-3 grid gap-3">
+              <p className="text-sm leading-6 text-zinc-400">{lead.text}</p>
+              {chain.amounts.map((amount, index) => {
+                const status = Number(chain.statuses[index]);
+                if (status !== 5) return null;
+                const deadline = clock
+                  ? timeoutDeadline(status, clock.waitingSince[index] ?? 0, clock.disputeWindow, clock.responseWindow)
+                  : null;
+                const timedOut = Boolean(deadline && nowSeconds !== null && nowSeconds >= deadline);
+                return (
+                  <DisputeAction
+                    key={index}
+                    amount={formatUsdc(amount)}
+                    timedOut={timedOut}
+                    timeoutReady={timeoutReady}
+                    clockPending={clockLoading || nowSeconds === null}
+                    connected={Boolean(address)}
+                    isClient={isClient}
+                    isFreelancer={isFreelancer}
+                    busy={busy}
+                    hidden={pending?.index === index}
+                    onReclaim={() => openPending("reclaim", index)}
+                  />
+                );
+              })}
+              {pending && Number(chain.statuses[pending.index]) === 5 ? (
+                <ActionReview
+                  action={pending.action}
+                  amount={formatUsdc(chain.amounts[pending.index] ?? 0n)}
+                  busy={busy}
+                  isClient={isClient}
+                  onConfirm={() => void act("reclaim", pending.index)}
+                  onBack={() => setPending(null)}
+                />
+              ) : null}
+            </div>
           )}
               </>
             );
@@ -656,6 +725,7 @@ function ActionReview({
   amount,
   evidenceText,
   busy,
+  isClient = false,
   onConfirm,
   onBack,
 }: {
@@ -663,6 +733,7 @@ function ActionReview({
   amount: string;
   evidenceText?: string | null;
   busy: boolean;
+  isClient?: boolean;
   onConfirm: () => void;
   onBack: () => void;
 }) {
@@ -684,7 +755,9 @@ function ActionReview({
     },
     reclaim: {
       label: "Ready to return",
-      body: `The waiting time has ended. This returns ${amount} USDC to the client wallet.`,
+      body: isClient
+        ? `The waiting time has ended. This returns ${amount} USDC to your wallet.`
+        : `The waiting time has ended. This returns ${amount} USDC to the client wallet.`,
       confirm: "Confirm and return",
     },
   }[action];
@@ -704,6 +777,86 @@ function ActionReview({
           Back
         </button>
       </div>
+    </div>
+  );
+}
+
+function disputeActionText(amount: string, timedOut: boolean, isClient: boolean, isFreelancer: boolean) {
+  if (isClient) {
+    return timedOut
+      ? `The waiting time has ended. Return ${amount} USDC to your wallet.`
+      : `You cannot release or refund while this dispute is open. When the timer ends, ${amount} USDC returns to your wallet.`;
+  }
+  if (isFreelancer) {
+    return timedOut
+      ? `The waiting time has ended. Return ${amount} USDC to the client.`
+      : `You cannot submit while this dispute is open. When the timer ends, ${amount} USDC returns to the client.`;
+  }
+  return timedOut
+    ? `The waiting time has ended. Return ${amount} USDC to the client.`
+    : `This dispute is open. When the timer ends, ${amount} USDC returns to the client.`;
+}
+
+function disputeReturnLabel(amount: string, timedOut: boolean, isClient: boolean) {
+  if (isClient) {
+    return timedOut ? `Return ${amount} USDC to your wallet` : `Return ${amount} USDC to your wallet when the timer ends`;
+  }
+  return timedOut ? `Return ${amount} USDC to the client` : `Return ${amount} USDC to the client when the timer ends`;
+}
+
+function DisputeAction({
+  amount,
+  timedOut,
+  timeoutReady,
+  clockPending,
+  connected,
+  isClient,
+  isFreelancer,
+  busy,
+  hidden,
+  onReclaim,
+}: {
+  amount: string;
+  timedOut: boolean;
+  timeoutReady: boolean;
+  clockPending: boolean;
+  connected: boolean;
+  isClient: boolean;
+  isFreelancer: boolean;
+  busy: boolean;
+  hidden: boolean;
+  onReclaim: () => void;
+}) {
+  if (hidden) return null;
+  if (!timeoutReady) {
+    return (
+      <div className="mt-4 rounded-2xl border border-orange-300/40 bg-black/40 p-3 sm:p-4">
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-orange-200">Dispute action</p>
+        <p className="mt-2 text-sm leading-6 text-zinc-300">
+          {clockPending
+            ? disputeActionText(amount, false, isClient, isFreelancer)
+            : "This milestone is frozen on the earlier escrow. That contract cannot return the USDC after a dispute."}
+        </p>
+      </div>
+    );
+  }
+  return (
+    <div className="mt-4 rounded-2xl border border-orange-300/40 bg-black/40 p-3 sm:p-4">
+      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-orange-200">Dispute action</p>
+      <p className="mt-2 text-sm leading-6 text-zinc-300">{disputeActionText(amount, timedOut, isClient, isFreelancer)}</p>
+      {timedOut ? (
+        connected ? (
+          <Button className="mt-3" disabled={busy} onClick={onReclaim}>
+            {disputeReturnLabel(amount, true, isClient)}
+          </Button>
+        ) : (
+          <p className="mt-2 text-sm leading-6 text-zinc-400">Connect a wallet to return this USDC to the client.</p>
+        )
+      ) : (
+        <Button className="mt-3" disabled>
+          {disputeReturnLabel(amount, false, isClient)}
+        </Button>
+      )}
     </div>
   );
 }
