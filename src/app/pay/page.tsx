@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { erc20Abi, getAddress, isAddress } from "viem";
 import { useAccount, usePublicClient, useReadContract, useSwitchChain, useWriteContract } from "wagmi";
 import { baseSepolia } from "wagmi/chains";
@@ -102,6 +102,7 @@ function PayScreen() {
   const [payments, setPayments] = useState<Payment[]>([]);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<ReceiptFilter>("all");
+  const [receiptsOpen, setReceiptsOpen] = useState(true);
   const [archived, setArchived] = useState<string[]>([]);
   const [sheet, setSheet] = useState<SheetReview | null>(null);
   const [sheetBusy, setSheetBusy] = useState(false);
@@ -115,6 +116,7 @@ function PayScreen() {
   const [requestNotice, setRequestNotice] = useState("");
   const [incoming, setIncoming] = useState<PayRequest | null>(null);
   const [requestProblem, setRequestProblem] = useState("");
+  const formRef = useRef<HTMLDivElement>(null);
   const balance = useReadContract({
     address: token,
     abi: erc20Abi,
@@ -261,6 +263,15 @@ function PayScreen() {
     if (!needle) return true;
     return [payment.note, payment.txHash, payment.sender, payment.recipient, payment.amount].some((value) => value.toLowerCase().includes(needle));
   });
+
+  function openPaymentForm() {
+    setFormOpen(true);
+    setRequestOpen(false);
+    setBulkOpen(false);
+    window.setTimeout(() => {
+      formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 50);
+  }
 
   async function ensureReady() {
     if (!address || !publicClient) throw new Error("Connect the paying wallet.");
@@ -451,8 +462,15 @@ function PayScreen() {
           </p>
           {incoming.note ? <p className="mt-2 text-sm leading-6 text-zinc-300">{incoming.note}</p> : null}
           <p className="mt-3 text-sm leading-6 text-zinc-400">
-            {address ? "The amount, note, and recipient are filled in the payment form." : "Connect the paying wallet. The amount, note, and recipient are already filled."}
+            {address
+              ? "Pay opens the payment form with this amount, note, and recipient. Authorize the transfer in your wallet."
+              : "Connect the paying wallet, then tap Pay to open the form and authorize."}
           </p>
+          <div className="mt-4">
+            <Button className="w-full sm:w-fit" onClick={openPaymentForm}>
+              Pay {incoming.amount} USDC
+            </Button>
+          </div>
         </MaterialCard>
       ) : null}
       {requestProblem ? <p className="mt-4 text-sm leading-6 text-zinc-300">{requestProblem}</p> : null}
@@ -484,6 +502,7 @@ function PayScreen() {
       {address || incoming ? (
         <>
           {formOpen ? (
+            <div ref={formRef}>
             <MaterialCard highlight className="mt-8">
               <div className="flex items-start justify-between gap-3">
                 <div>
@@ -531,8 +550,9 @@ function PayScreen() {
                 </div>
               </div>
             </MaterialCard>
+            </div>
           ) : (
-            <CardOpen home={false} label="Open payment" onOpen={() => setFormOpen(true)} />
+            <CardOpen home={false} label="Open payment" onOpen={openPaymentForm} />
           )}
         </>
       ) : null}
@@ -664,27 +684,55 @@ function PayScreen() {
 
       {address ? (
         <div className="mt-8">
-          <Field label="Search receipts" value={query} placeholder="Note, hash, or wallet" onChange={(event) => setQuery(event.target.value)} />
-          <div className="mt-4 flex flex-wrap gap-2">
-            {filters.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setFilter(item.id)}
-                className={`rounded-full px-3 py-1.5 text-xs font-semibold ${filter === item.id ? "bg-[#c6f000] text-black" : "border border-white/15 text-white"}`}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
+          <button
+            type="button"
+            className="flex w-full items-center justify-between gap-3 text-left"
+            aria-expanded={receiptsOpen}
+            onClick={() => setReceiptsOpen((value) => !value)}
+          >
+            <span className="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-500">Receipts</span>
+            <span className="shrink-0 text-xs font-semibold uppercase tracking-[0.14em] text-[#c6f000]">
+              {receiptsOpen ? "Fold" : "Open"}
+            </span>
+          </button>
+          {receiptsOpen ? (
+            <>
+              <div className="mt-4">
+                <Field
+                  label="Search receipts"
+                  value={query}
+                  placeholder="Note, hash, or wallet"
+                  onChange={(event) => {
+                    setQuery(event.target.value);
+                    setReceiptsOpen(true);
+                  }}
+                />
+              </div>
+              <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {filters.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setFilter(item.id);
+                      setReceiptsOpen(true);
+                    }}
+                    className={`inline-flex w-full items-center justify-center rounded-xl px-2 py-2 text-xs font-semibold ${filter === item.id ? "bg-[#c6f000] text-black" : "border border-white/15 bg-white/5 text-white"}`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : null}
         </div>
       ) : null}
 
       <div className="mt-4 grid gap-2">
-        {address && visible.length === 0 ? (
+        {address && receiptsOpen && visible.length === 0 ? (
           <p className="text-sm text-zinc-400">{payments.length === 0 ? "Receipts show here after a payment confirms." : "No receipts match this search or filter."}</p>
         ) : null}
-        {address ? visible.map((payment) => {
+        {address && receiptsOpen ? visible.map((payment) => {
           const outgoing = sameAddress(payment.sender, address);
           const when = receiptDate(payment.createdAt);
           return (
