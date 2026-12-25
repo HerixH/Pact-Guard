@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
-import { getAddress, isAddress, verifyMessage, type Address, type Hex } from "viem";
+import { getAddress, isAddress, type Address, type Hex } from "viem";
+import { serverClient } from "@/lib/chain";
 import { prisma } from "@/lib/prisma";
 import { pactMessage, payloadHash, SIGNATURE_TTL_MS } from "@/lib/signature";
 
@@ -21,7 +22,12 @@ export async function assertSignature(
 
   const address = getAddress(wallet);
   const message = pactMessage(action, address, nonce, payloadHash(payload));
-  const valid = await verifyMessage({ address, message, signature: signature as Hex });
+  let valid = false;
+  try {
+    valid = await serverClient().verifyMessage({ address, message, signature: signature as Hex });
+  } catch {
+    throw new AuthError("Could not verify the wallet signature");
+  }
   if (!valid) throw new AuthError("Invalid signature");
 
   try {

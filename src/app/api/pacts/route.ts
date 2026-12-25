@@ -111,7 +111,7 @@ export async function POST(request: Request) {
         summary: body.summary,
         termsHash,
         ...names,
-        milestones: { create: ordered.map((milestone) => ({ ...milestone, escrow })) },
+        milestones: { create: ordered },
       },
       update: {
         title: body.title,
@@ -120,7 +120,7 @@ export async function POST(request: Request) {
         ...names,
         milestones: {
           deleteMany: {},
-          create: ordered.map((milestone) => ({ ...milestone, escrow })),
+          create: ordered,
         },
       },
     });
