@@ -347,28 +347,36 @@ function PactList({
               <Button type="submit" className="!w-full px-2">
                 Search
               </Button>
-              <Button type="button" variant="ghost" className="!w-full px-2" onClick={onToggleFilter}>
+              <Button
+                type="button"
+                variant="ghost"
+                className={`!w-full px-2 ${filterOpen ? "!border-[#c6f000]/50 !text-[#c6f000]" : ""}`}
+                aria-expanded={filterOpen}
+                onClick={onToggleFilter}
+              >
                 Filter
               </Button>
               {closedRows.length > 0 ? (
-                <button
+                <Button
                   type="button"
-                  className="inline-flex w-full items-center justify-center rounded-xl border border-white/15 bg-white/5 px-2 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#c6f000] sm:py-3"
+                  variant="ghost"
+                  className={`!w-full px-2 ${showClosed ? "!border-[#c6f000]/50 !text-[#c6f000]" : ""}`}
+                  aria-pressed={showClosed}
                   onClick={onToggleClosed}
                 >
                   {showClosed ? "Close" : `Closed ${closedRows.length}`}
-                </button>
+                </Button>
               ) : null}
             </div>
           </form>
           {filterOpen ? (
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {pactFilters.map((item) => (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => onFilter(item.id)}
-                  className={`rounded-full px-3 py-1.5 text-xs font-semibold ${filter === item.id ? "bg-[#c6f000] text-black" : "border border-white/15 text-white"}`}
+                  className={`inline-flex w-full items-center justify-center rounded-xl px-2 py-2 text-xs font-semibold ${filter === item.id ? "bg-[#c6f000] text-black" : "border border-white/15 bg-white/5 text-white"}`}
                 >
                   {item.label}
                 </button>

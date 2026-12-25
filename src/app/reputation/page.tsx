@@ -198,7 +198,8 @@ function SavedAgreements({ card }: { card: ReputationCard }) {
           <Button
             type="button"
             variant="ghost"
-            className="!w-full px-2"
+            className={`!w-full px-2 ${filterOpen ? "!border-[#c6f000]/50 !text-[#c6f000]" : ""}`}
+            aria-expanded={filterOpen}
             onClick={() => {
               setFilterOpen((value) => !value);
               setOpen(true);
@@ -209,7 +210,7 @@ function SavedAgreements({ card }: { card: ReputationCard }) {
         </div>
       </form>
       {filterOpen ? (
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-3 grid grid-cols-3 gap-2">
           {agreementFilters.map((item) => (
             <button
               key={item.id}
@@ -218,7 +219,7 @@ function SavedAgreements({ card }: { card: ReputationCard }) {
                 setFilter(item.id);
                 setOpen(true);
               }}
-              className={`rounded-full px-3 py-1.5 text-xs font-semibold ${filter === item.id ? "bg-[#c6f000] text-black" : "border border-white/15 text-white"}`}
+              className={`inline-flex w-full items-center justify-center rounded-xl px-2 py-2 text-xs font-semibold ${filter === item.id ? "bg-[#c6f000] text-black" : "border border-white/15 bg-white/5 text-white"}`}
             >
               {item.label}
             </button>
