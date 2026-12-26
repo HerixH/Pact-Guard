@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { decodeEventLog, erc20Abi, getAddress, isAddress, type TransactionReceipt } from "viem";
 import { baseSepolia } from "viem/chains";
 import { useAccount, usePublicClient, useReadContract, useSignMessage, useSwitchChain, useWriteContract } from "wagmi";
@@ -66,7 +66,10 @@ export default function NewPactPage() {
   const [summary, setSummary] = useState("");
   const [milestones, setMilestones] = useState<Draft[]>([emptyDraft()]);
   const [notice, setNotice] = useState("");
+  const [structureNote, setStructureNote] = useState("");
+  const [structuring, setStructuring] = useState(false);
   const [busy, setBusy] = useState(false);
+  const shapeRef = useRef<HTMLDivElement>(null);
   const [reviewing, setReviewing] = useState(false);
   const [draftReady, setDraftReady] = useState(false);
   const [known, setKnown] = useState<KnownFreelancer[]>([]);
@@ -214,14 +217,29 @@ export default function NewPactPage() {
 
   async function structure() {
     if (!address) {
-      setNotice("Connect a wallet before asking PactGuard to structure the deal.");
+      setStructureNote("Connect a wallet before asking PactGuard to structure the deal.");
+      return;
+    }
+    const brief = description.trim();
+    const amount = budget.trim();
+    if (brief.length < 10) {
+      setStructureNote("Describe the deal in at least a sentence.");
+      return;
+    }
+    try {
+      parseUsdc(amount);
+    } catch (error) {
+      setStructureNote(errorText(error));
       return;
     }
     setBusy(true);
+    setStructuring(true);
+    setStructureNote("Sign the request in your wallet.");
     setNotice("");
     try {
-      const payload = { description: description.trim(), budget: budget.trim() };
+      const payload = { description: brief, budget: amount };
       const signed = await signedBody(signMessageAsync, "structure", address, payload);
+      setStructureNote("Drafting milestones from the description and budget.");
       const result = await postJson<{
         available: boolean;
         message?: string;
@@ -230,7 +248,7 @@ export default function NewPactPage() {
         milestones?: Draft[];
       }>("/api/ai/structure", { ...payload, ...signed });
       if (!result.available || !result.milestones) {
-        setNotice(result.message || "Automated structuring is unavailable. Add the milestones yourself.");
+        setStructureNote(result.message || "Automated structuring is unavailable. Add the milestones yourself.");
         if (!milestones.some((milestone) => milestone.amount || milestone.title)) {
           setMilestones([{ ...emptyDraft(), amount: budget }]);
         }
@@ -239,11 +257,13 @@ export default function NewPactPage() {
       setTitle(result.title ?? "");
       setSummary(result.summary ?? "");
       setMilestones(result.milestones);
-      setNotice("Review the milestones before anything is locked.");
+      setStructureNote("Milestones are filled in below. Review them before anything is locked.");
+      shapeRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (error) {
-      setNotice(errorText(error));
+      setStructureNote(errorText(error));
     } finally {
       setBusy(false);
+      setStructuring(false);
     }
   }
 
@@ -419,11 +439,13 @@ export default function NewPactPage() {
             onWallet={(value) => setFreelancer(value.trim())}
           />
           <Button variant="ghost" disabled={busy} onClick={structure}>
-            Structure with AI
+            {structuring ? "Structuring…" : "Structure with AI"}
           </Button>
+          {structureNote ? <p className="text-sm leading-6 text-zinc-200">{structureNote}</p> : null}
         </div>
       </MaterialCard>
 
+      <div ref={shapeRef}>
       <MaterialCard highlight className="mt-4">
         <div className="grid gap-4">
           <Field label="Title" value={title} onChange={(event) => setTitle(event.target.value)} />
@@ -524,6 +546,7 @@ export default function NewPactPage() {
               setSummary("");
               setMilestones([emptyDraft()]);
               setNotice("");
+              setStructureNote("");
               setReviewing(false);
               window.localStorage.removeItem(draftKey);
             }}
@@ -532,6 +555,7 @@ export default function NewPactPage() {
           </button>
         </div>
       </MaterialCard>
+      </div>
         </>
       ) : (
         <CardOpen label="Open new pact" onOpen={() => setFormOpen(true)} />

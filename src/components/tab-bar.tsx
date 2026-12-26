@@ -10,12 +10,15 @@ const tabs = [
   { href: "/", label: "Home", match: (path: string) => path === "/" },
   { href: "/app", label: "Escrow", match: (path: string) => path.startsWith("/app") },
   { href: "/pay", label: "Pay", match: (path: string) => path.startsWith("/pay") },
-  { href: "/verify", label: "Verify", match: (path: string) => path.startsWith("/verify") },
+  { href: "/reputation", label: "Reputation", match: (path: string) => path.startsWith("/reputation") },
 ] as const;
+
+const morePaths = ["/verify", "/risk", "/api", "/app/new", "/about", "/privacy", "/terms"];
 
 export function TabBar() {
   const pathname = usePathname();
   const [more, setMore] = useState(false);
+  const moreActive = more || morePaths.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 
   return (
     <>
@@ -31,11 +34,11 @@ export function TabBar() {
         <div className="no-print fixed inset-x-3 z-50 rounded-2xl border border-white/10 bg-[#141816] p-3 shadow-2xl md:hidden bottom-[calc(4.75rem+env(safe-area-inset-bottom))]">
           <p className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-500">More</p>
           <div className="grid gap-1">
+            <MoreLink href="/verify" onClick={() => setMore(false)}>
+              Verify
+            </MoreLink>
             <MoreLink href="/risk" onClick={() => setMore(false)}>
               Risk
-            </MoreLink>
-            <MoreLink href="/reputation" onClick={() => setMore(false)}>
-              Reputation
             </MoreLink>
             <MoreLink href="/api" onClick={() => setMore(false)}>
               API
@@ -76,20 +79,20 @@ export function TabBar() {
                 key={tab.href}
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
-                className={`flex flex-col items-center gap-1 px-1 py-2 text-[11px] font-semibold ${active ? "text-[#c6f000]" : "text-zinc-400"}`}
+                className={`flex min-w-0 flex-col items-center gap-1 px-0.5 py-2 text-[10px] font-semibold leading-none ${active ? "text-[#c6f000]" : "text-zinc-400"}`}
                 onClick={() => {
                   setMore(false);
                   if (tab.href === "/pay") requestPayChooser();
                 }}
               >
                 <TabIcon name={tab.label} />
-                {tab.label}
+                <span className="max-w-full truncate">{tab.label}</span>
               </Link>
             );
           })}
           <button
             type="button"
-            className={`flex flex-col items-center gap-1 px-1 py-2 text-[11px] font-semibold ${more ? "text-[#c6f000]" : "text-zinc-400"}`}
+            className={`flex min-w-0 flex-col items-center gap-1 px-0.5 py-2 text-[10px] font-semibold leading-none ${moreActive ? "text-[#c6f000]" : "text-zinc-400"}`}
             aria-expanded={more}
             onClick={() => setMore((value) => !value)}
           >
@@ -128,7 +131,7 @@ function MoreLink({
   );
 }
 
-function TabIcon({ name }: { name: "Home" | "Escrow" | "Pay" | "Verify" }) {
+function TabIcon({ name }: { name: "Home" | "Escrow" | "Pay" | "Reputation" }) {
   const className = "h-6 w-6";
   if (name === "Home") {
     return (
@@ -145,11 +148,12 @@ function TabIcon({ name }: { name: "Home" | "Escrow" | "Pay" | "Verify" }) {
       </svg>
     );
   }
-  if (name === "Verify") {
+  if (name === "Reputation") {
     return (
       <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-        <path d="m8 12 2.5 2.5L16 9" strokeLinecap="round" strokeLinejoin="round" />
-        <circle cx="12" cy="12" r="8" />
+        <circle cx="12" cy="9" r="3.2" />
+        <path d="M6.5 19c.8-3 2.8-4.5 5.5-4.5s4.7 1.5 5.5 4.5" strokeLinecap="round" />
+        <path d="m16.2 6.2 1.1 1.1 2.2-2.3" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     );
   }

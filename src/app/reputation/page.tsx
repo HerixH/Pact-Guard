@@ -105,9 +105,9 @@ export default function ReputationPage() {
           </p>
           <p className="mt-1 break-all text-sm text-zinc-400">{card.wallet}</p>
           {card.onChain ? (
-            <div className="mt-5 grid gap-6 sm:grid-cols-2">
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <Stat className="col-span-2" label="USDC volume released to this wallet" value={formatUsdc(BigInt(card.onChain.releasedVolume))} accent />
               <Stat label="Milestones released to this wallet" value={card.onChain.releasedCount} />
-              <Stat label="USDC volume released to this wallet" value={formatUsdc(BigInt(card.onChain.releasedVolume))} accent />
               <Stat label="Pacts as client" value={card.onChain.asClient.toString()} />
               <Stat label="Pacts as freelancer" value={card.onChain.asFreelancer.toString()} />
               <Stat label="Funded milestones" value={card.onChain.funded.toString()} />
@@ -250,11 +250,11 @@ function SavedAgreements({ card }: { card: ReputationCard }) {
   );
 }
 
-function Stat({ label, value, accent = false }: { label: string; value: string; accent?: boolean }) {
+function Stat({ label, value, accent = false, className = "" }: { label: string; value: string; accent?: boolean; className?: string }) {
   return (
-    <div>
-      <p className={`break-all font-display text-3xl ${accent ? "text-[#c6f000]" : "text-white"}`}>{value}</p>
-      <p className="mt-1 text-sm text-zinc-400">{label}</p>
+    <div className={`flex min-h-[4.75rem] flex-col justify-between rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 ${className}`}>
+      <p className={`break-all font-display text-2xl leading-none ${accent ? "text-[#c6f000]" : "text-white"}`}>{value}</p>
+      <p className="mt-2 text-xs leading-4 text-zinc-400">{label}</p>
     </div>
   );
 }

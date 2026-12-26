@@ -12,7 +12,7 @@ import { WalletLabel } from "@/components/wallet-label";
 import { Button, TextArea } from "@/components/ui";
 import { MILESTONE_STATUS, pactEscrowAbi } from "@/lib/abi";
 import { postJson } from "@/lib/client-api";
-import { escrowAddress, escrowCanResubmit, isKnownEscrow, isUnenforceableEscrow, previousEscrowAddresses, ZERO_ADDRESS } from "@/lib/config";
+import { escrowAddress, escrowCanResubmit, isKnownEscrow, isUnenforceableEscrow, pactHref, previousEscrowAddresses, ZERO_ADDRESS } from "@/lib/config";
 import { getAddress } from "viem";
 import { errorText } from "@/lib/errors";
 import { sameAddress } from "@/lib/format";
@@ -23,6 +23,7 @@ import { formatUsdc } from "@/lib/usdc";
 import { duty, partyOpen } from "@/lib/duty";
 import { timeoutDeadline } from "@/lib/timeout";
 import { PactTimer, useNowSeconds, usePactClock } from "@/components/pact-timer";
+import { linkQr } from "@/lib/receipt-qr";
 
 type Review = {
   available: boolean;
@@ -75,6 +76,11 @@ function countStatus(statuses: readonly (bigint | number)[], value: number) {
 
 function amountForStatus(amounts: readonly bigint[], statuses: readonly (bigint | number)[], value: number) {
   return amounts.reduce((sum, amount, index) => (Number(statuses[index]) === value ? sum + amount : sum), 0n);
+}
+
+function recordedHash(value: string | null | undefined) {
+  if (!value || /^0x0+$/i.test(value)) return null;
+  return value;
 }
 
 function statusTone(status: number) {
@@ -156,6 +162,7 @@ export default function PactPage() {
   const [pending, setPending] = useState<{ action: "submit" | "resubmit" | "refund" | "dispute" | "reclaim"; index: number } | null>(null);
   const [declined, setDeclined] = useState<Record<number, boolean>>({});
   const [packOpen, setPackOpen] = useState(true);
+  const [packQr, setPackQr] = useState("");
   const nowSeconds = useNowSeconds();
   const preferredQuery = useReadContract({
     address: preferred ?? ZERO_ADDRESS,
@@ -201,6 +208,14 @@ export default function PactPage() {
       cancelled = true;
     };
   }, [id, numeric, refreshKey, escrow]);
+
+  useEffect(() => {
+    if (!numeric || !escrow) {
+      setPackQr("");
+      return;
+    }
+    setPackQr(linkQr(`${window.location.origin}${pactHref(id, escrow)}`));
+  }, [id, numeric, escrow]);
 
   async function ensureChain() {
     if (chainId !== baseSepolia.id) {
@@ -419,7 +434,7 @@ export default function PactPage() {
       ) : null}
 
       {chain ? (
-        <MaterialCard highlight className="mt-4 sm:mt-6">
+        <MaterialCard highlight compact className="mt-4 sm:mt-6">
           {(() => {
             const released = countStatus(chain.statuses, 3);
             const refunded = countStatus(chain.statuses, 4);
@@ -470,28 +485,47 @@ export default function PactPage() {
           ) : null}
 
           {packOpen ? (
-            <div className="mt-4 grid gap-4 sm:mt-5 sm:gap-5">
-              <div className="rounded-2xl border border-white/10 bg-black/30 p-3 sm:p-4">
+            <div className="mt-3 grid gap-2.5">
+              <div className="flex items-start gap-3 rounded-xl border border-white/10 bg-black/30 p-2.5">
+                {packQr ? (
+                  <img src={packQr} alt="Pact QR code" width={72} height={72} className="h-[72px] w-[72px] shrink-0 rounded-md bg-white p-1" />
+                ) : null}
+                <div className="min-w-0">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-500">Hash</p>
+                  <p className="mt-1 break-all font-mono text-[11px] leading-4 text-zinc-200">{chain.termsHash}</p>
+                  {chain.evidenceHashes.map((hash, index) => {
+                    const shown = recordedHash(hash) ?? recordedHash(record?.milestones.find((milestone) => milestone.index === index)?.evidenceHash);
+                    if (!shown) return null;
+                    return (
+                      <p key={index} className="mt-1 break-all font-mono text-[11px] leading-4 text-zinc-400">
+                        Evidence {index + 1} {shown}
+                      </p>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-white/10 bg-black/30 p-2.5">
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-400">{lead.kicker}</p>
-                <p className="mt-2 text-sm leading-6 text-white">{lead.text}</p>
+                <p className="mt-1 text-sm leading-5 text-white">{lead.text}</p>
               </div>
 
               <div className="grid gap-2 sm:grid-cols-2">
-                <div className="rounded-2xl border border-white/10 bg-black/30 p-3">
+                <div className="rounded-xl border border-white/10 bg-black/30 p-2.5">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-500">Client</p>
-                  <p className="mt-1.5 text-sm text-white">
+                  <p className="mt-1 text-sm text-white">
                     <WalletLabel address={chain.client} savedName={record?.clientName} />
                     {partyOpen(chain.statuses, "client") ? <span className="ml-2 rounded-full bg-[#c6f000]/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#c6f000]">Open</span> : null}
                   </p>
-                  {record?.clientEmail ? <p className="mt-1 break-all text-xs text-zinc-400">{record.clientEmail}</p> : null}
+                  {record?.clientEmail ? <p className="mt-0.5 break-all text-xs text-zinc-400">{record.clientEmail}</p> : null}
                 </div>
-                <div className="rounded-2xl border border-white/10 bg-black/30 p-3">
+                <div className="rounded-xl border border-white/10 bg-black/30 p-2.5">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-500">Freelancer</p>
-                  <p className="mt-1.5 text-sm text-white">
+                  <p className="mt-1 text-sm text-white">
                     <WalletLabel address={chain.freelancer} savedName={record?.freelancerName} />
                     {partyOpen(chain.statuses, "freelancer", canResubmit) ? <span className="ml-2 rounded-full bg-[#c6f000]/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#c6f000]">Open</span> : null}
                   </p>
-                  {record?.freelancerEmail ? <p className="mt-1 break-all text-xs text-zinc-400">{record.freelancerEmail}</p> : null}
+                  {record?.freelancerEmail ? <p className="mt-0.5 break-all text-xs text-zinc-400">{record.freelancerEmail}</p> : null}
                 </div>
               </div>
 
@@ -506,11 +540,11 @@ export default function PactPage() {
                 const timedOut = Boolean(deadline && nowSeconds !== null && nowSeconds >= deadline);
                 const refundReady = !timeoutReady || timedOut;
                 return (
-                  <div key={index} className={`rounded-2xl border p-3 sm:p-4 ${highlight ? "border-[#c6f000]/40 bg-black/20" : "border-white/10 bg-black/20"}`}>
-                    <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div key={index} className={`rounded-xl border p-2.5 ${highlight ? "border-[#c6f000]/40 bg-black/20" : "border-white/10 bg-black/20"}`}>
+                    <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p className="text-xs uppercase tracking-[0.16em] text-zinc-500">Milestone {index + 1}</p>
-                        <p className="mt-1 break-words text-lg font-semibold sm:text-xl">{stored?.title || `Milestone ${index + 1}`}</p>
+                        <p className="mt-0.5 break-words text-base font-semibold">{stored?.title || `Milestone ${index + 1}`}</p>
                       </div>
                       <div className="text-right">
                         <p className="text-sm font-semibold text-[#c6f000]">{formatUsdc(amount)} USDC</p>
@@ -562,24 +596,24 @@ export default function PactPage() {
                       />
                     ) : null}
                     {stored?.description ? (
-                      <div className="mt-4">
+                      <div className="mt-2.5">
                         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-500">Work</p>
-                        <p className="mt-1.5 text-sm leading-6 text-zinc-300">{stored.description}</p>
+                        <p className="mt-1 text-sm leading-5 text-zinc-300">{stored.description}</p>
                       </div>
                     ) : null}
                     {stored?.criteria ? (
-                      <div className="mt-3">
+                      <div className="mt-2">
                         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-500">Acceptance criteria</p>
-                        <p className="mt-1.5 text-sm leading-6 text-zinc-300">{stored.criteria}</p>
+                        <p className="mt-1 text-sm leading-5 text-zinc-300">{stored.criteria}</p>
                       </div>
                     ) : null}
                     {stored?.evidenceText ? (
-                      <div className="mt-4 rounded-2xl border border-white/10 bg-black/30 p-3 sm:p-4">
+                      <div className="mt-2.5 rounded-xl border border-white/10 bg-black/30 p-2.5">
                         <p className="text-xs uppercase tracking-[0.16em] text-zinc-500">Evidence</p>
-                        <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-zinc-200">{stored.evidenceText}</p>
-                        {stored.evidenceHash ? (
-                          <p className="mt-2 font-mono text-[11px] text-zinc-500">
-                            {stored.evidenceHash.slice(0, 10)}…{stored.evidenceHash.slice(-6)}
+                        <p className="mt-1 whitespace-pre-wrap text-sm leading-5 text-zinc-200">{stored.evidenceText}</p>
+                        {recordedHash(stored.evidenceHash) || recordedHash(chain.evidenceHashes[index]) ? (
+                          <p className="mt-1.5 break-all font-mono text-[11px] leading-4 text-zinc-400">
+                            {recordedHash(stored.evidenceHash) ?? recordedHash(chain.evidenceHashes[index])}
                           </p>
                         ) : null}
                       </div>
