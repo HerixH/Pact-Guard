@@ -38,11 +38,11 @@ export default function AboutPage() {
           no admin key that can move funds.
         </p>
       </InfoSection>
-      <InfoSection title="Pay, Verify, Risk, and Reputation">
+      <InfoSection title="Pay, Verify, Risk, Reputation, and Card">
         <p>
           Pay sends testnet USDC from the connected wallet and stores a receipt. A request link opens Pay with the recipient, amount, and note already filled, and the payer sends from their own wallet. Verify checks a deliverable against criteria. Risk reads a
-          wallet or a transaction on Base Sepolia, including recent activity that is not a PactGuard pact. Reputation is a public card: the on-chain count and volume of milestones released to a
-          wallet, plus the pact counts around it. None of these move funds except Pay, and Pay only moves what the wallet signs.
+          wallet or a transaction on Base Sepolia, including recent activity that is not a PactGuard pact. Reputation is a public record: the on-chain count and volume of milestones released to a
+          wallet, plus the pact counts around it. Card is the public face of that record: name, Basename, released USDC, pact counts, and a QR link. None of these move funds except Pay, and Pay only moves what the wallet signs.
         </p>
         <p>
           The API is the same set of HTTP routes the app uses. Another product can read reputation, pacts, and receipts, and can write only with

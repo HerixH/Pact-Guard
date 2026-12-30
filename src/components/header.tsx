@@ -14,6 +14,7 @@ const links = [
   { href: "/verify", label: "Verify" },
   { href: "/risk", label: "Risk" },
   { href: "/reputation", label: "Reputation" },
+  { href: "/card", label: "Card" },
   { href: "/api", label: "API" },
 ];
 

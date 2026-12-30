@@ -12,6 +12,7 @@ import { errorText } from "@/lib/errors";
 
 const reads = [
   { id: "reputation", label: "Reputation", path: (wallet: string) => `/api/reputation?wallet=${wallet}` },
+  { id: "card", label: "Card", path: (wallet: string) => `/api/card?wallet=${wallet}` },
   { id: "pacts", label: "Pacts", path: (wallet: string) => `/api/pacts?wallet=${wallet}` },
   { id: "pay", label: "Pay", path: (wallet: string) => `/api/pay?wallet=${wallet}` },
   { id: "verify", label: "Verify", path: (wallet: string) => `/api/verify?wallet=${wallet}` },

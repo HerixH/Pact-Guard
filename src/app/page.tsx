@@ -129,7 +129,7 @@ export default async function HomePage() {
       <section id="products" className="mx-auto mt-14 max-w-6xl px-4 pb-16 sm:px-5 md:mt-16 md:pb-20">
         <h2 className="font-display text-2xl uppercase tracking-wide text-white sm:text-3xl">Product ecosystem</h2>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-400">
-          Escrow, Pay, Verify, Risk, Reputation, and the API run on Base Sepolia.
+          Escrow, Pay, Verify, Risk, Reputation, Card, and the API run on Base Sepolia.
         </p>
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {products.map((product) => {

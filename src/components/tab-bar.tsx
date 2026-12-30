@@ -13,7 +13,7 @@ const tabs = [
   { href: "/reputation", label: "Reputation", match: (path: string) => path.startsWith("/reputation") },
 ] as const;
 
-const morePaths = ["/verify", "/risk", "/api", "/app/new", "/about", "/privacy", "/terms"];
+const morePaths = ["/verify", "/risk", "/card", "/api", "/app/new", "/about", "/privacy", "/terms"];
 
 export function TabBar() {
   const pathname = usePathname();
@@ -39,6 +39,9 @@ export function TabBar() {
             </MoreLink>
             <MoreLink href="/risk" onClick={() => setMore(false)}>
               Risk
+            </MoreLink>
+            <MoreLink href="/card" onClick={() => setMore(false)}>
+              Card
             </MoreLink>
             <MoreLink href="/api" onClick={() => setMore(false)}>
               API

@@ -30,6 +30,12 @@ export const products = [
     href: "/reputation",
   },
   {
+    name: "PactGuard Card",
+    detail: "A public card for a wallet, with released USDC and a QR link",
+    available: true,
+    href: "/card",
+  },
+  {
     name: "PactGuard API",
     detail: "Call escrow, pay, verify, risk, and reputation from your product",
     available: true,

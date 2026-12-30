@@ -1,0 +1,128 @@
+"use client";
+
+import { useState } from "react";
+import { Mark } from "@/components/mark";
+import type { PactGuardCard } from "@/lib/card";
+import { shortAddress } from "@/lib/format";
+import { formatUsdc } from "@/lib/usdc";
+
+export function PactCardFace({ card, qr }: { card: PactGuardCard; qr: string }) {
+  const [back, setBack] = useState(false);
+  const holder = (card.basename || card.name || shortAddress(card.wallet)).toUpperCase();
+  const groups = cardNumber(card.wallet);
+
+  return (
+    <div className="grid gap-3">
+      <button
+        type="button"
+        className="pact-visa-card mx-auto block w-full max-w-[26.5rem] text-left"
+        aria-label={back ? "Show card front" : "Show card back"}
+        onClick={() => setBack((value) => !value)}
+      >
+        {back ? <CardBack qr={qr} wallet={card.wallet} /> : <CardFront holder={holder} groups={groups} card={card} />}
+      </button>
+      <p className="text-center text-xs text-zinc-400">Tap the card to turn it over.</p>
+      <div className="grid grid-cols-2 gap-2">
+        <Stat label="Released" value={`${formatUsdc(BigInt(card.releasedVolume))} USDC`} accent />
+        <Stat label="Milestones" value={card.releasedCount} />
+        <Stat label="As client" value={String(card.asClient)} />
+        <Stat label="As freelancer" value={String(card.asFreelancer)} />
+      </div>
+      {!card.onChain ? (
+        <p className="text-sm leading-6 text-zinc-400">On-chain release totals appear after the escrow contract can be read.</p>
+      ) : null}
+    </div>
+  );
+}
+
+function CardFront({
+  holder,
+  groups,
+  card,
+}: {
+  holder: string;
+  groups: string[];
+  card: PactGuardCard;
+}) {
+  return (
+    <div className="pact-visa-face">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Mark className="h-8 w-8" />
+          <div>
+            <p className="pact-visa-brand">PactGuard</p>
+            <p className="pact-visa-kicker">Card</p>
+          </div>
+        </div>
+        <ContactlessIcon />
+      </div>
+      <div className="mt-3 flex items-center gap-3 sm:mt-4">
+        <ChipIcon />
+      </div>
+      <p className="pact-visa-number mt-3 sm:mt-4">{groups.slice(0, 5).join("  ")}</p>
+      <p className="pact-visa-number">{groups.slice(5).join("  ")}</p>
+      <div className="mt-auto flex items-end justify-between gap-3 pt-3 sm:pt-4">
+        <div className="min-w-0">
+          <p className="pact-visa-kicker">Cardholder</p>
+          <p className="pact-visa-holder truncate">{holder}</p>
+          {card.basename && card.name && card.basename !== card.name ? (
+            <p className="pact-visa-sub truncate">{card.name}</p>
+          ) : null}
+        </div>
+        <p className="pact-visa-mark">PactGuard</p>
+      </div>
+    </div>
+  );
+}
+
+function CardBack({ qr, wallet }: { qr: string; wallet: string }) {
+  return (
+    <div className="pact-visa-face pact-visa-back">
+      <div className="pact-visa-stripe" />
+      <div className="mt-4 flex items-center gap-3 px-4">
+        <div className="pact-visa-sign min-w-0 flex-1">
+          <p className="pact-visa-kicker">Wallet</p>
+          <p className="truncate font-mono text-[10px]">{wallet}</p>
+        </div>
+        {qr ? <img src={qr} alt="Card QR code" width={64} height={64} className="h-16 w-16 shrink-0 rounded-sm bg-white p-1" /> : null}
+      </div>
+      <p className="mt-auto px-4 pb-4 text-[10px] leading-4 text-[#d7dec8]">
+        This is your wallet address onchain. PactGuard does not hold your funds.
+      </p>
+    </div>
+  );
+}
+
+function Stat({ label, value, accent = false }: { label: string; value: string; accent?: boolean }) {
+  return (
+    <div className="rounded-xl border border-white/10 bg-black/30 p-3">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-500">{label}</p>
+      <p className={`mt-1 text-lg font-semibold ${accent ? "text-[#c6f000]" : "text-white"}`}>{value}</p>
+    </div>
+  );
+}
+
+function cardNumber(wallet: string) {
+  const hex = wallet.replace(/^0x/i, "").toUpperCase();
+  return hex.match(/.{1,4}/g) ?? [];
+}
+
+function ChipIcon() {
+  return (
+    <svg viewBox="0 0 48 36" className="h-9 w-12 shrink-0" aria-hidden="true">
+      <rect x="0.6" y="0.6" width="46.8" height="34.8" rx="5" fill="#d7c27a" stroke="#b89a45" />
+      <path d="M16 0.6v34.8M32 0.6v34.8M0.6 12h46.8M0.6 24h46.8" stroke="#b89a45" strokeWidth="1.2" />
+      <rect x="18.5" y="13.5" width="11" height="9" rx="1.5" fill="#efe3b0" />
+    </svg>
+  );
+}
+
+function ContactlessIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-7 w-7 text-[#e8f0c8]" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+      <path d="M8 8.2c2.4 2.2 2.4 5.4 0 7.6" strokeLinecap="round" />
+      <path d="M11.2 5.6c3.8 3.4 3.8 9.4 0 12.8" strokeLinecap="round" />
+      <path d="M14.4 3c5.2 4.6 5.2 13.4 0 18" strokeLinecap="round" />
+    </svg>
+  );
+}
