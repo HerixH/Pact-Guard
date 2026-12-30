@@ -7,7 +7,13 @@ const PAD = 48;
 const GAP = 36;
 const RADIUS = 36;
 
-export async function downloadCardJpg(card: PactGuardCard, qr: string) {
+export type CardJpg = {
+  blob: Blob;
+  name: string;
+  url: string;
+};
+
+export async function renderCardJpg(card: PactGuardCard, qr: string): Promise<CardJpg> {
   const canvas = document.createElement("canvas");
   canvas.width = WIDTH + PAD * 2;
   canvas.height = PAD + HEIGHT + GAP + HEIGHT + PAD;
@@ -33,13 +39,33 @@ export async function downloadCardJpg(card: PactGuardCard, qr: string) {
   const blob = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((value) => (value ? resolve(value) : reject(new Error("Could not save the card."))), "image/jpeg", 0.92);
   });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
   const slug = (card.basename || card.name || shortAddress(card.wallet)).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  link.href = url;
-  link.download = `pactguard-card-${slug || "wallet"}.jpg`;
+  return {
+    blob,
+    name: `pactguard-card-${slug || "wallet"}.jpg`,
+    url: URL.createObjectURL(blob),
+  };
+}
+
+export async function saveCardJpg(image: CardJpg) {
+  const file = new File([image.blob], image.name, { type: "image/jpeg" });
+  if (typeof navigator.canShare === "function" && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: "PactGuard card" });
+      return "shared" as const;
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return "cancelled" as const;
+    }
+  }
+
+  const link = document.createElement("a");
+  link.href = image.url;
+  link.download = image.name;
+  link.rel = "noopener";
+  document.body.appendChild(link);
   link.click();
-  URL.revokeObjectURL(url);
+  link.remove();
+  return "downloaded" as const;
 }
 
 function drawFront(ctx: CanvasRenderingContext2D, card: PactGuardCard, mark: HTMLImageElement, top: number) {

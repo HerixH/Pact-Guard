@@ -25,7 +25,7 @@ export const apiCatalog = {
   routes: [
     { method: "GET", path: "/api/catalog", auth: "none", detail: "This index, including chain id, USDC, and the docs path.", returns: "This object." },
     { method: "GET", path: "/api/reputation?wallet=", auth: "none", detail: "Public release count, volume, and pact counts. Email is omitted.", returns: "{ card } or { card: null } when the wallet is not an address. onChain is null until escrow is configured." },
-    { method: "GET", path: "/api/card?wallet=", auth: "none", detail: "Public PactGuard card for a wallet: name, Basename, released USDC, and pact counts. Email is omitted.", returns: "{ card } or { card: null } when the wallet is not an address." },
+    { method: "GET", path: "/api/card?wallet=", auth: "none", detail: "Public PactGuard card for a wallet or Basename: name, Basename, released USDC, and pact counts. Email is omitted.", returns: "{ card } or { card: null } when the wallet cannot be read." },
     { method: "GET", path: "/api/pacts?wallet=", auth: "none", detail: "Agreements saved for a wallet, as client or freelancer.", returns: "{ pacts }. 400 when wallet is missing or invalid." },
     { method: "GET", path: "/api/pacts/:id", auth: "none", detail: "One agreement, including milestone text.", returns: "{ pact }. 404 when the text is not saved." },
     { method: "GET", path: "/api/pacts/:id/clock", auth: "none", detail: "Waiting-time clocks for each milestone. enforceable is true when this escrow can return the USDC after the timer.", returns: "{ enforceable, disputeWindow, responseWindow, waitingSince }." },
