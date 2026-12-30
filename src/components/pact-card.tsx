@@ -109,6 +109,7 @@ function CardFront({
 }) {
   return (
     <div className="pact-visa-face pact-visa-front">
+      <img src="/brand/mark-links.svg" alt="" className="pact-visa-watermark" />
       <span className="pact-visa-glare" style={{ background: `radial-gradient(circle at ${glare.x}% ${glare.y}%, rgba(255,255,255,0.34), transparent 42%)` }} />
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2">
@@ -142,6 +143,7 @@ function CardFront({
 function CardBack({ qr, wallet, glare }: { qr: string; wallet: string; glare: { x: number; y: number } }) {
   return (
     <div className="pact-visa-face pact-visa-back">
+      <img src="/brand/mark-links.svg" alt="" className="pact-visa-watermark pact-visa-watermark-back" />
       <span className="pact-visa-glare" style={{ background: `radial-gradient(circle at ${glare.x}% ${glare.y}%, rgba(255,255,255,0.22), transparent 42%)` }} />
       <div className="pact-visa-stripe" />
       <div className="mt-4 flex items-center gap-3 px-4">

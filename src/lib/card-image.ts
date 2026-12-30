@@ -27,7 +27,7 @@ export async function downloadCardJpg(card: PactGuardCard, qr: string) {
 
   ctx.save();
   ctx.translate(PAD, PAD + HEIGHT + GAP);
-  drawBack(ctx, card.wallet, qrImage, 0);
+  drawBack(ctx, card.wallet, qrImage, mark, 0);
   ctx.restore();
 
   const blob = await new Promise<Blob>((resolve, reject) => {
@@ -43,7 +43,7 @@ export async function downloadCardJpg(card: PactGuardCard, qr: string) {
 }
 
 function drawFront(ctx: CanvasRenderingContext2D, card: PactGuardCard, mark: HTMLImageElement, top: number) {
-  paintFace(ctx, top);
+  paintFace(ctx, top, mark, "front");
   ctx.drawImage(mark, 48, top + 42, 64, 64);
   ctx.fillStyle = "#f4f7ee";
   ctx.font = italic(42);
@@ -80,8 +80,8 @@ function drawFront(ctx: CanvasRenderingContext2D, card: PactGuardCard, mark: HTM
   ctx.textAlign = "left";
 }
 
-function drawBack(ctx: CanvasRenderingContext2D, wallet: string, qr: HTMLImageElement | null, top: number) {
-  paintFace(ctx, top);
+function drawBack(ctx: CanvasRenderingContext2D, wallet: string, qr: HTMLImageElement | null, mark: HTMLImageElement, top: number) {
+  paintFace(ctx, top, mark, "back");
   ctx.fillStyle = "#050605";
   ctx.fillRect(0, top + 56, WIDTH, 92);
 
@@ -124,21 +124,57 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, x: number, y: num
   if (line) ctx.fillText(line, x, top);
 }
 
-function paintFace(ctx: CanvasRenderingContext2D, top: number) {
+function paintFace(ctx: CanvasRenderingContext2D, top: number, mark: HTMLImageElement, side: "front" | "back") {
   ctx.save();
   roundRect(ctx, 0, top, WIDTH, HEIGHT, RADIUS);
   ctx.clip();
   const gradient = ctx.createLinearGradient(0, top, WIDTH, top + HEIGHT);
-  gradient.addColorStop(0, "#24301c");
-  gradient.addColorStop(0.46, "#10140e");
-  gradient.addColorStop(1, "#1a2414");
+  gradient.addColorStop(0, "#314226");
+  gradient.addColorStop(0.38, "#172014");
+  gradient.addColorStop(0.68, "#0c110b");
+  gradient.addColorStop(1, "#1d2a16");
   ctx.fillStyle = gradient;
   ctx.fillRect(0, top, WIDTH, HEIGHT);
+
   const glow = ctx.createRadialGradient(WIDTH, top, 20, WIDTH, top, 420);
-  glow.addColorStop(0, "rgba(198, 240, 0, 0.18)");
+  glow.addColorStop(0, "rgba(198, 240, 0, 0.3)");
   glow.addColorStop(1, "rgba(198, 240, 0, 0)");
   ctx.fillStyle = glow;
   ctx.fillRect(0, top, WIDTH, HEIGHT);
+
+  const floor = ctx.createRadialGradient(0, top + HEIGHT, 20, 0, top + HEIGHT, 460);
+  floor.addColorStop(0, "rgba(92, 132, 18, 0.34)");
+  floor.addColorStop(1, "rgba(92, 132, 18, 0)");
+  ctx.fillStyle = floor;
+  ctx.fillRect(0, top, WIDTH, HEIGHT);
+
+  ctx.strokeStyle = "rgba(198, 240, 0, 0.055)";
+  ctx.lineWidth = 1;
+  for (let x = -HEIGHT; x < WIDTH + HEIGHT; x += 10) {
+    ctx.beginPath();
+    ctx.moveTo(x, top);
+    ctx.lineTo(x + HEIGHT * 0.53, top + HEIGHT);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.03)";
+  for (let x = -HEIGHT; x < WIDTH + HEIGHT; x += 12) {
+    ctx.beginPath();
+    ctx.moveTo(x, top + HEIGHT);
+    ctx.lineTo(x + HEIGHT * 0.53, top);
+    ctx.stroke();
+  }
+
+  const vignette = ctx.createRadialGradient(WIDTH / 2, top + HEIGHT / 2, HEIGHT * 0.2, WIDTH / 2, top + HEIGHT / 2, WIDTH * 0.62);
+  vignette.addColorStop(0, "rgba(0, 0, 0, 0)");
+  vignette.addColorStop(1, "rgba(0, 0, 0, 0.28)");
+  ctx.fillStyle = vignette;
+  ctx.fillRect(0, top, WIDTH, HEIGHT);
+
+  ctx.save();
+  ctx.globalAlpha = side === "front" ? 0.14 : 0.1;
+  if (side === "front") ctx.drawImage(mark, WIDTH * 0.44, top + HEIGHT * 0.42, WIDTH * 0.62, WIDTH * 0.62);
+  else ctx.drawImage(mark, WIDTH * 0.23, top + HEIGHT * 0.5, WIDTH * 0.54, WIDTH * 0.54);
+  ctx.restore();
   ctx.restore();
 }
 
