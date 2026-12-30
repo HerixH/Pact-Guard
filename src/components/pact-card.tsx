@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState, type PointerEvent } from "react";
 import { Mark } from "@/components/mark";
 import type { PactGuardCard } from "@/lib/card";
 import { shortAddress } from "@/lib/format";
@@ -8,20 +8,81 @@ import { formatUsdc } from "@/lib/usdc";
 
 export function PactCardFace({ card, qr }: { card: PactGuardCard; qr: string }) {
   const [back, setBack] = useState(false);
+  const [tilt, setTilt] = useState({ x: 0, y: 0 });
+  const [glare, setGlare] = useState({ x: 50, y: 40 });
+  const drag = useRef({ active: false, startX: 0, moved: false });
   const holder = (card.basename || card.name || shortAddress(card.wallet)).toUpperCase();
   const groups = cardNumber(card.wallet);
 
+  function pointOnCard(event: PointerEvent<HTMLButtonElement>) {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const px = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+    const py = Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height));
+    return { px, py };
+  }
+
+  function tiltCard(event: PointerEvent<HTMLButtonElement>) {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const { px, py } = pointOnCard(event);
+    const flip = back ? -1 : 1;
+    setTilt({ x: (0.5 - py) * 16, y: (px - 0.5) * 22 * flip });
+    setGlare({ x: px * 100, y: py * 100 });
+    if (drag.current.active && Math.abs(event.clientX - drag.current.startX) > 10) drag.current.moved = true;
+  }
+
+  function restCard() {
+    setTilt({ x: 0, y: 0 });
+    setGlare({ x: 50, y: 40 });
+  }
+
+  function startDrag(event: PointerEvent<HTMLButtonElement>) {
+    drag.current = { active: true, startX: event.clientX, moved: false };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    tiltCard(event);
+  }
+
+  function endDrag(event: PointerEvent<HTMLButtonElement>) {
+    const dx = event.clientX - drag.current.startX;
+    if (drag.current.moved && Math.abs(dx) > 36) setBack((value) => !value);
+    else if (!drag.current.moved) setBack((value) => !value);
+    drag.current = { active: false, startX: 0, moved: false };
+    restCard();
+  }
+
   return (
     <div className="grid gap-3">
-      <button
-        type="button"
-        className="pact-visa-card mx-auto block w-full max-w-[26.5rem] text-left"
-        aria-label={back ? "Show card front" : "Show card back"}
-        onClick={() => setBack((value) => !value)}
-      >
-        {back ? <CardBack qr={qr} wallet={card.wallet} /> : <CardFront holder={holder} groups={groups} card={card} />}
-      </button>
-      <p className="text-center text-xs text-zinc-400">Tap the card to turn it over.</p>
+      <div className="pact-visa-scene mx-auto w-full max-w-[26.5rem]">
+        <button
+          type="button"
+          className="pact-visa-card block w-full text-left"
+          aria-label={back ? "Show card front" : "Show card back"}
+          onPointerDown={startDrag}
+          onPointerMove={tiltCard}
+          onPointerUp={endDrag}
+          onPointerCancel={() => {
+            drag.current = { active: false, startX: 0, moved: false };
+            restCard();
+          }}
+          onPointerLeave={() => {
+            if (!drag.current.active) restCard();
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              setBack((value) => !value);
+            }
+          }}
+        >
+          <div
+            className={`pact-visa-stage${back ? " is-back" : ""}`}
+            style={{ transform: `rotateX(${tilt.x}deg) rotateY(${(back ? 180 : 0) + tilt.y}deg)` }}
+          >
+            <CardFront holder={holder} groups={groups} card={card} glare={glare} />
+            <CardBack qr={qr} wallet={card.wallet} glare={glare} />
+          </div>
+        </button>
+      </div>
+      <p className="text-center text-xs text-zinc-400">Move to tilt. Tap or drag to turn it over.</p>
       <div className="grid grid-cols-2 gap-2">
         <Stat label="Released" value={`${formatUsdc(BigInt(card.releasedVolume))} USDC`} accent />
         <Stat label="Milestones" value={card.releasedCount} />
@@ -39,13 +100,16 @@ function CardFront({
   holder,
   groups,
   card,
+  glare,
 }: {
   holder: string;
   groups: string[];
   card: PactGuardCard;
+  glare: { x: number; y: number };
 }) {
   return (
-    <div className="pact-visa-face">
+    <div className="pact-visa-face pact-visa-front">
+      <span className="pact-visa-glare" style={{ background: `radial-gradient(circle at ${glare.x}% ${glare.y}%, rgba(255,255,255,0.34), transparent 42%)` }} />
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2">
           <Mark className="h-8 w-8" />
@@ -75,9 +139,10 @@ function CardFront({
   );
 }
 
-function CardBack({ qr, wallet }: { qr: string; wallet: string }) {
+function CardBack({ qr, wallet, glare }: { qr: string; wallet: string; glare: { x: number; y: number } }) {
   return (
     <div className="pact-visa-face pact-visa-back">
+      <span className="pact-visa-glare" style={{ background: `radial-gradient(circle at ${glare.x}% ${glare.y}%, rgba(255,255,255,0.22), transparent 42%)` }} />
       <div className="pact-visa-stripe" />
       <div className="mt-4 flex items-center gap-3 px-4">
         <div className="pact-visa-sign min-w-0 flex-1">

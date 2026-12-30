@@ -182,8 +182,28 @@ html.light textarea {
   color-scheme: light;
 }
 
+.pact-visa-scene {
+  padding: 0.7rem 0.2rem 0.4rem;
+  perspective: 1200px;
+}
+
 .pact-visa-card {
-  perspective: 900px;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: grab;
+  touch-action: none;
+}
+
+.pact-visa-card:active {
+  cursor: grabbing;
+}
+
+.pact-visa-stage {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 180ms ease;
 }
 
 .pact-visa-face {
@@ -200,10 +220,34 @@ html.light textarea {
   box-shadow:
     0 22px 50px rgba(0, 0, 0, 0.38),
     inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  backface-visibility: hidden;
+}
+
+.pact-visa-front,
+.pact-visa-back {
+  position: relative;
 }
 
 .pact-visa-back {
+  position: absolute;
+  inset: 0;
   padding: 0;
+  transform: rotateY(180deg);
+}
+
+.pact-visa-glare {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  mix-blend-mode: screen;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pact-visa-stage {
+    transition: none;
+  }
 }
 
 @media (min-width: 640px) {
