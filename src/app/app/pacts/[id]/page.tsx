@@ -11,6 +11,7 @@ import { SourceList } from "@/components/source-list";
 import { WalletLabel } from "@/components/wallet-label";
 import { Button, TextArea } from "@/components/ui";
 import { MILESTONE_STATUS, pactEscrowAbi } from "@/lib/abi";
+import { BASE_DATA_SUFFIX } from "@/lib/attribution";
 import { postJson } from "@/lib/client-api";
 import { escrowAddress, escrowCanResubmit, isKnownEscrow, isUnenforceableEscrow, pactHref, previousEscrowAddresses, ZERO_ADDRESS } from "@/lib/config";
 import { getAddress } from "viem";
@@ -251,6 +252,7 @@ export default function PactPage() {
         abi: pactEscrowAbi,
         functionName: reopen ? "resubmit" : "submit",
         args: [BigInt(id), BigInt(index), hash],
+        dataSuffix: BASE_DATA_SUFFIX,
       });
       await publicClient.waitForTransactionReceipt({ hash: tx });
       await afterChain();
@@ -279,6 +281,7 @@ export default function PactPage() {
         abi: pactEscrowAbi,
         functionName: action,
         args: [BigInt(id), BigInt(index)],
+        dataSuffix: BASE_DATA_SUFFIX,
       });
       await publicClient.waitForTransactionReceipt({ hash: tx });
       setReceiptHash(tx);

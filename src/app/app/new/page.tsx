@@ -11,6 +11,7 @@ import { WalletButton } from "@/components/wallet-button";
 import { Button, Field, TextArea } from "@/components/ui";
 import { WalletLabel } from "@/components/wallet-label";
 import { pactEscrowAbi } from "@/lib/abi";
+import { BASE_DATA_SUFFIX } from "@/lib/attribution";
 import { postJson } from "@/lib/client-api";
 import { escrowAddress, FAUCETS, pactHref, usdcAddress } from "@/lib/config";
 import { errorText } from "@/lib/errors";
@@ -334,6 +335,7 @@ export default function NewPactPage() {
           abi: erc20Abi,
           functionName: "approve",
           args: [escrow, totalAmount],
+          dataSuffix: BASE_DATA_SUFFIX,
         });
         await publicClient.waitForTransactionReceipt({ hash: approval });
       }
@@ -344,6 +346,7 @@ export default function NewPactPage() {
         abi: pactEscrowAbi,
         functionName: "createAndFund",
         args: [getAddress(freelancer), amounts, termsHash],
+        dataSuffix: BASE_DATA_SUFFIX,
       });
       const receipt = await publicClient.waitForTransactionReceipt({ hash: created });
       const pactId = pactIdFromReceipt(receipt);

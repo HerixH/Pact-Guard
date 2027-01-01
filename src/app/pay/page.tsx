@@ -11,6 +11,7 @@ import { MaterialCard } from "@/components/material-card";
 import { WalletButton } from "@/components/wallet-button";
 import { WalletLabel } from "@/components/wallet-label";
 import { Button, Field, TextArea } from "@/components/ui";
+import { BASE_DATA_SUFFIX } from "@/lib/attribution";
 import { postJson } from "@/lib/client-api";
 import { FAUCETS, usdcAddress } from "@/lib/config";
 import { errorText } from "@/lib/errors";
@@ -323,6 +324,7 @@ function PayScreen() {
         abi: erc20Abi,
         functionName: "transfer",
         args: [getAddress(resolved.address), value],
+        dataSuffix: BASE_DATA_SUFFIX,
       });
       setNotice("Waiting for Base Sepolia.");
       await publicClient.waitForTransactionReceipt({ hash: tx });
@@ -435,6 +437,7 @@ function PayScreen() {
           abi: erc20Abi,
           functionName: "transfer",
           args: [getAddress(row.recipient), parseUsdc(row.amount)],
+          dataSuffix: BASE_DATA_SUFFIX,
         });
         setNotice(`Waiting for payment ${row.line - 1} of ${sheet.rows.length} on Base Sepolia.`);
         await publicClient.waitForTransactionReceipt({ hash: tx });
