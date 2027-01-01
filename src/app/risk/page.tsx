@@ -60,7 +60,7 @@ export default function RiskPage() {
     <main className="mx-auto max-w-3xl px-4 pt-8 pb-16 sm:px-5">
       <h1 className="font-display text-[clamp(2.5rem,10vw,4.5rem)] uppercase leading-none text-white">Risk</h1>
       <p className="mt-4 max-w-xl text-sm leading-6 text-zinc-400">
-        PactGuard reads a wallet or a transaction on Base Sepolia, including activity outside a pact. When Exa is configured, it also reads public pages that name the wallet. Each hash opens on Basescan. The result is advisory. It never moves USDC and it cannot freeze an address.
+        PactGuard reads a wallet or a transaction on Base Sepolia, including wallet age and activity outside a pact. When Exa is configured, it also reads public pages that name the wallet. Each hash opens on Basescan. The result is advisory. It never moves USDC and it cannot freeze an address.
       </p>
 
       {!address ? (
@@ -112,6 +112,11 @@ function Report({ report }: { report: RiskReport }) {
         <div className="min-w-0">
           <p className={`text-xs font-semibold uppercase tracking-[0.16em] ${tone[report.level]}`}>{report.level}</p>
           <p className="mt-2 break-all text-sm font-semibold text-white">{subject}</p>
+          {report.age ? (
+            <p className="mt-2 text-sm leading-6 text-zinc-300">
+              {report.kind === "transaction" ? "Sender wallet age" : "Wallet age"} {report.age.label}. {report.age.detail}
+            </p>
+          ) : null}
           <p className="mt-2 text-sm leading-6 text-zinc-300">{report.summary}</p>
         </div>
       </div>

@@ -62,7 +62,7 @@ export default function ReputationPage() {
     <main className="mx-auto max-w-3xl px-4 pt-8 pb-16 sm:px-5">
       <h1 className="font-display text-[clamp(2.5rem,10vw,4.5rem)] uppercase leading-none text-white">Reputation</h1>
       <p className="mt-4 max-w-xl text-sm leading-6 text-zinc-400">
-        A public record for any wallet. Completed release volume is read from the escrow contract. This page does not show email addresses.
+        A public record for any wallet. Wallet age is the time since the first public transaction. Completed release volume is read from the escrow contract. This page does not show email addresses.
       </p>
 
       {formOpen ? (
@@ -104,9 +104,11 @@ export default function ReputationPage() {
             <WalletLabel address={card.wallet} savedName={card.name} />
           </p>
           <p className="mt-1 break-all text-sm text-zinc-400">{card.wallet}</p>
+          <p className="mt-2 text-sm leading-6 text-zinc-300">{card.age.detail}</p>
           {card.onChain ? (
             <div className="mt-4 grid grid-cols-2 gap-2">
               <Stat className="col-span-2" label="USDC volume released to this wallet" value={formatUsdc(BigInt(card.onChain.releasedVolume))} accent />
+              <Stat label="Wallet age" value={card.age.label} />
               <Stat label="Milestones released to this wallet" value={card.onChain.releasedCount} />
               <Stat label="Pacts as client" value={card.onChain.asClient.toString()} />
               <Stat label="Pacts as freelancer" value={card.onChain.asFreelancer.toString()} />
@@ -117,9 +119,14 @@ export default function ReputationPage() {
               <Stat label="Disputed milestones" value={card.onChain.disputed.toString()} />
             </div>
           ) : (
-            <p className="mt-4 text-sm leading-6 text-zinc-400">
-              On-chain counters appear after the escrow contract is configured for this deployment. Saved agreements in this app are still listed below.
-            </p>
+            <>
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                <Stat className="col-span-2" label="Wallet age" value={card.age.label} />
+              </div>
+              <p className="mt-4 text-sm leading-6 text-zinc-400">
+                On-chain counters appear after the escrow contract is configured for this deployment. Saved agreements in this app are still listed below.
+              </p>
+            </>
           )}
           {card.onChain?.truncated ? (
             <p className="mt-4 text-sm text-zinc-400">Milestone counts cover the first 40 pacts. The release counter covers every release.</p>

@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
-import { getAddress, isAddress, type Address } from "viem";
-import { serverClient } from "@/lib/chain";
+import { getAddress, isAddress, type Address, type Hex } from "viem";
+import { signatureClients } from "@/lib/chain";
 import { prisma } from "@/lib/prisma";
 import { normalizeSignature, pactMessage, payloadHash, signatureCandidates, SIGNATURE_TTL_MS } from "@/lib/signature";
 
@@ -23,18 +23,7 @@ export async function assertSignature(
 
   const address = getAddress(wallet);
   const message = pactMessage(action, address, nonce, payloadHash(payload));
-  const client = serverClient();
-  let valid = false;
-  try {
-    for (const candidate of signatureCandidates(normalized)) {
-      if (await client.verifyMessage({ address, message, signature: candidate })) {
-        valid = true;
-        break;
-      }
-    }
-  } catch {
-    throw new AuthError("Could not verify the wallet signature");
-  }
+  const valid = await signatureMatches(address, message, normalized);
   if (!valid) throw new AuthError("Invalid signature");
 
   try {
@@ -47,4 +36,24 @@ export async function assertSignature(
   }
 
   return address;
+}
+
+async function signatureMatches(address: Address, message: string, signature: Hex) {
+  const messages = message.includes("\n") ? [message, message.replaceAll("\n", "\r\n")] : [message];
+  let checked = false;
+  for (const text of messages) {
+    for (const client of signatureClients()) {
+      for (const candidate of signatureCandidates(signature)) {
+        try {
+          const valid = await client.verifyMessage({ address, message: text, signature: candidate });
+          checked = true;
+          if (valid) return true;
+        } catch {
+          // Try the next chain or signature shape.
+        }
+      }
+    }
+  }
+  if (!checked) throw new AuthError("Could not verify the wallet signature");
+  return false;
 }

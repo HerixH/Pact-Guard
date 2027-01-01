@@ -51,7 +51,7 @@ export function PactCardFace({ card, qr }: { card: PactGuardCard; qr: string }) 
 
   return (
     <div className="grid gap-3">
-      <div className="pact-visa-scene mx-auto w-full max-w-[26.5rem]">
+      <div className="pact-visa-scene mx-auto w-full max-w-[18.75rem] sm:max-w-[26.5rem]">
         <button
           type="button"
           className="pact-visa-card block w-full text-left"
@@ -113,7 +113,7 @@ function CardFront({
       <span className="pact-visa-glare" style={{ background: `radial-gradient(circle at ${glare.x}% ${glare.y}%, rgba(255,255,255,0.34), transparent 42%)` }} />
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Mark className="h-8 w-8" />
+          <Mark className="h-6 w-6 sm:h-8 sm:w-8" />
           <div>
             <p className="pact-visa-brand">PactGuard</p>
             <p className="pact-visa-kicker">Card</p>
@@ -151,7 +151,7 @@ function CardBack({ qr, wallet, glare }: { qr: string; wallet: string; glare: { 
           <p className="pact-visa-kicker">Wallet</p>
           <p className="break-all font-mono text-[10px] leading-4">{wallet}</p>
         </div>
-        {qr ? <img src={qr} alt="Pay this wallet QR code" width={128} height={128} className="h-[6.75rem] w-[6.75rem] shrink-0 rounded-md bg-white p-1.5 sm:h-32 sm:w-32" /> : null}
+        {qr ? <img src={qr} alt="Pay this wallet QR code" width={128} height={128} className="h-[5.35rem] w-[5.35rem] shrink-0 rounded-md bg-white p-1.5 sm:h-32 sm:w-32" /> : null}
       </div>
       <p className="mt-auto px-4 pb-4 text-[10px] leading-4 text-[#d7dec8]">
         Scan to pay this wallet. PactGuard does not hold your funds.
@@ -176,7 +176,7 @@ function cardNumber(wallet: string) {
 
 function ChipIcon() {
   return (
-    <svg viewBox="0 0 48 36" className="h-9 w-12 shrink-0" aria-hidden="true">
+    <svg viewBox="0 0 48 36" className="h-7 w-10 shrink-0 sm:h-9 sm:w-12" aria-hidden="true">
       <rect x="0.6" y="0.6" width="46.8" height="34.8" rx="5" fill="#d7c27a" stroke="#b89a45" />
       <path d="M16 0.6v34.8M32 0.6v34.8M0.6 12h46.8M0.6 24h46.8" stroke="#b89a45" strokeWidth="1.2" />
       <rect x="18.5" y="13.5" width="11" height="9" rx="1.5" fill="#efe3b0" />
@@ -186,7 +186,7 @@ function ChipIcon() {
 
 function ContactlessIcon() {
   return (
-    <svg viewBox="0 0 24 24" className="h-7 w-7 text-[#e8f0c8]" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+    <svg viewBox="0 0 24 24" className="h-5 w-5 text-[#e8f0c8] sm:h-7 sm:w-7" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
       <path d="M8 8.2c2.4 2.2 2.4 5.4 0 7.6" strokeLinecap="round" />
       <path d="M11.2 5.6c3.8 3.4 3.8 9.4 0 12.8" strokeLinecap="round" />
       <path d="M14.4 3c5.2 4.6 5.2 13.4 0 18" strokeLinecap="round" />

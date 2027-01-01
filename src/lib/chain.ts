@@ -1,5 +1,5 @@
-import { createPublicClient, getAddress, type Address } from "viem";
-import { baseSepolia } from "viem/chains";
+import { createPublicClient, fallback, getAddress, http, type Address } from "viem";
+import { base, baseSepolia } from "viem/chains";
 import { pactEscrowAbi } from "@/lib/abi";
 import { serverEscrowAddress, serverEscrowAddresses, serverEscrowFrom } from "@/lib/config-server";
 import { asChainPact, type ChainPactView } from "@/lib/pact-view";
@@ -10,6 +10,20 @@ export function serverClient() {
     chain: baseSepolia,
     transport: baseSepoliaTransport(),
   });
+}
+
+function baseTransport() {
+  return fallback(
+    [
+      http("https://mainnet.base.org", { timeout: 6_000, retryCount: 0 }),
+      http("https://base-rpc.publicnode.com", { timeout: 6_000, retryCount: 0 }),
+    ],
+    { rank: false, retryCount: 0 },
+  );
+}
+
+export function signatureClients() {
+  return [serverClient(), createPublicClient({ chain: base, transport: baseTransport() })];
 }
 
 export type ChainPact = ChainPactView & { escrow: Address };

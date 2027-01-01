@@ -24,7 +24,7 @@ export const apiCatalog = {
   ],
   routes: [
     { method: "GET", path: "/api/catalog", auth: "none", detail: "This index, including chain id, USDC, and the docs path.", returns: "This object." },
-    { method: "GET", path: "/api/reputation?wallet=", auth: "none", detail: "Public release count, volume, and pact counts. Email is omitted.", returns: "{ card } or { card: null } when the wallet is not an address. onChain is null until escrow is configured." },
+    { method: "GET", path: "/api/reputation?wallet=", auth: "none", detail: "Public release count, volume, pact counts, and wallet age from the first public transaction. Email is omitted.", returns: "{ card } or { card: null } when the wallet is not an address. onChain is null until escrow is configured. card.age.label is the age, or None yet, or Unread." },
     { method: "GET", path: "/api/card?wallet=", auth: "none", detail: "Public PactGuard card for a wallet or Basename: name, Basename, released USDC, and pact counts. Email is omitted.", returns: "{ card } or { card: null } when the wallet cannot be read." },
     { method: "GET", path: "/api/pacts?wallet=", auth: "none", detail: "Agreements saved for a wallet, as client or freelancer.", returns: "{ pacts }. 400 when wallet is missing or invalid." },
     { method: "GET", path: "/api/pacts/:id", auth: "none", detail: "One agreement, including milestone text.", returns: "{ pact }. 404 when the text is not saved." },
@@ -102,7 +102,7 @@ export const apiCatalog = {
       method: "POST",
       path: "/api/risk",
       auth: "risk",
-      detail: "Store a wallet or transaction reading, including recent Base Sepolia activity outside PactGuard and public web pages when Exa is configured. Hashes open on Basescan. It cannot freeze an address.",
+      detail: "Store a wallet or transaction reading, including wallet age, recent Base Sepolia activity outside PactGuard, and public web pages when Exa is configured. Hashes open on Basescan. It cannot freeze an address.",
       body: "subject, wallet, nonce, signature. Hash {subject}. subject is a wallet or a transaction hash.",
       returns: "{ check }. check.report.level is low, watch, or high.",
     },

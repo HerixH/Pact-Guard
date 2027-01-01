@@ -4,10 +4,12 @@ import { serverClient } from "@/lib/chain";
 import { serverEscrowAddresses } from "@/lib/config-server";
 import { asChainPact } from "@/lib/pact-view";
 import { prisma } from "@/lib/prisma";
+import { walletAgeFor, type WalletAge } from "@/lib/wallet-age";
 
 export type ReputationCard = {
   wallet: string;
   name: string;
+  age: WalletAge;
   onChain: null | {
     releasedCount: string;
     releasedVolume: string;
@@ -29,17 +31,19 @@ export async function reputationFor(wallet: string): Promise<ReputationCard | nu
   if (!isAddress(wallet)) return null;
   const address = getAddress(wallet);
   const key = address.toLowerCase();
-  const [profile, savedPacts, onChain] = await Promise.all([
+  const [profile, savedPacts, onChain, age] = await Promise.all([
     prisma.profile.findUnique({ where: { wallet: key } }),
     prisma.pactRecord.findMany({
       where: { OR: [{ client: key }, { freelancer: key }] },
       orderBy: { createdAt: "desc" },
     }),
     readChain(address),
+    walletAgeFor(address),
   ]);
   return {
     wallet: key,
     name: profile?.name ?? "",
+    age,
     onChain,
     saved: {
       asClient: savedPacts.filter((pact) => pact.client === key).length,

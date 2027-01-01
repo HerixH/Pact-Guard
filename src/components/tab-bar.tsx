@@ -74,7 +74,7 @@ export function TabBar() {
         className="no-print fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-[#0b0d0a]/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
         aria-label="App"
       >
-        <div className="grid grid-cols-5">
+        <div className="grid h-14 grid-cols-5 items-stretch">
           {tabs.map((tab) => {
             const active = tab.match(pathname);
             return (
@@ -82,7 +82,7 @@ export function TabBar() {
                 key={tab.href}
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-w-0 flex-col items-center gap-1 px-0.5 py-2 text-[10px] font-semibold leading-none ${active ? "text-[#c6f000]" : "text-zinc-400"}`}
+                className={`flex min-w-0 flex-col items-center justify-center gap-1 px-0.5 text-[10px] font-semibold leading-none ${active ? "text-[#c6f000]" : "text-zinc-400"}`}
                 onClick={() => {
                   setMore(false);
                   if (tab.href === "/pay") requestPayChooser();
@@ -95,12 +95,12 @@ export function TabBar() {
           })}
           <button
             type="button"
-            className={`flex min-w-0 flex-col items-center gap-1 px-0.5 py-2 text-[10px] font-semibold leading-none ${moreActive ? "text-[#c6f000]" : "text-zinc-400"}`}
+            className={`flex min-w-0 flex-col items-center justify-center gap-1 px-0.5 text-[10px] font-semibold leading-none ${moreActive ? "text-[#c6f000]" : "text-zinc-400"}`}
             aria-expanded={more}
             onClick={() => setMore((value) => !value)}
           >
             <MoreIcon />
-            More
+            <span className="max-w-full truncate">More</span>
           </button>
         </div>
       </nav>

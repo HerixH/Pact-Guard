@@ -139,7 +139,7 @@ export default function ApiDocsPage() {
         </p>
         <p>
           Milestone status is a number: 0 none, 1 funded, 2 submitted, 3 released, 4 refunded, 5 disputed. Released volume on a reputation card is
-          also a base-unit string.
+          also a base-unit string. Wallet age is the time since the first public transaction on this network.
         </p>
       </InfoSection>
     </InfoPage>

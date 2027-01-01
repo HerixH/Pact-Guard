@@ -3,6 +3,7 @@ import { Archivo_Black, Manrope } from "next/font/google";
 import { AnalyticsTracker } from "@/components/analytics-tracker";
 import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
+import { HelpChat } from "@/components/help-chat";
 import { Providers } from "@/components/providers";
 import { TabBar } from "@/components/tab-bar";
 import "./globals.css";
@@ -26,12 +27,17 @@ export const metadata: Metadata = {
   title: "PactGuard",
   description: "AI-powered programmable escrow for trusted digital commerce.",
   icons: {
-    shortcut: "/favicon.ico",
+    shortcut: `${appOrigin}/favicon.ico`,
     icon: [
-      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/icon.png", sizes: "512x512", type: "image/png" },
+      { url: `${appOrigin}/favicon.ico`, sizes: "48x48", type: "image/x-icon" },
+      { url: `${appOrigin}/favicon.svg`, sizes: "any", type: "image/svg+xml" },
+      { url: `${appOrigin}/icon-192.png`, sizes: "192x192", type: "image/png" },
+      { url: `${appOrigin}/icon.png`, sizes: "512x512", type: "image/png" },
     ],
-    apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
+    apple: [
+      { url: `${appOrigin}/apple-touch-icon.png`, sizes: "180x180", type: "image/png" },
+      { url: `${appOrigin}/apple-icon.png`, sizes: "180x180", type: "image/png" },
+    ],
   },
   openGraph: {
     title: "PactGuard",
@@ -84,6 +90,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             <div className="flex-1">{children}</div>
             <Footer />
             <TabBar />
+            <HelpChat />
           </div>
         </Providers>
       </body>

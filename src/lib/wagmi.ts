@@ -2,8 +2,8 @@ import { connectorsForWallets, type WalletDetailsParams } from "@rainbow-me/rain
 import { coinbaseWallet, metaMaskWallet, walletConnectWallet } from "@rainbow-me/rainbowkit/wallets";
 import { createStore, type EIP6963ProviderDetail } from "mipd";
 import { createConfig, createConnector, createStorage, http, noopStorage } from "wagmi";
-import { baseSepolia } from "wagmi/chains";
 import { injected } from "wagmi/connectors";
+import { appChain } from "@/lib/network";
 
 const rpc = process.env.NEXT_PUBLIC_BASE_SEPOLIA_RPC?.trim();
 const projectId = process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID?.trim() || "21fef48091f12692cad574a6f7753643";
@@ -150,7 +150,7 @@ const storage = createStorage({
 });
 
 export const config = createConfig({
-  chains: [baseSepolia],
+  chains: [appChain],
   ssr: true,
   storage,
   connectors: connectorsForWallets(
@@ -169,6 +169,6 @@ export const config = createConfig({
     },
   ),
   transports: {
-    [baseSepolia.id]: http(rpc || undefined),
+    [appChain.id]: http(rpc || undefined),
   },
 });

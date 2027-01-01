@@ -56,7 +56,8 @@ export default function PrivacyPage() {
       <InfoSection title="AI provider">
         <p>
           If the operator has configured an AI key, the deal description and the evidence text are sent to that model provider so it can
-          structure milestones or review a delivery. If no key is configured, those requests stay in the app and the automated review is
+          structure milestones or review a delivery. Questions you ask Herix, the in-app help chat, are sent to the same provider so it can
+          answer from the platform notes. If no key is configured, those requests stay in the app and the automated review is
           unavailable.
         </p>
       </InfoSection>

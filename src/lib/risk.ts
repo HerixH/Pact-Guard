@@ -7,6 +7,7 @@ import { shortAddress } from "@/lib/format";
 import { asChainPact } from "@/lib/pact-view";
 import { formatUsdc } from "@/lib/usdc";
 import { exaConfigured, searchPublic } from "@/lib/exa";
+import { walletAgeFor, type WalletAge } from "@/lib/wallet-age";
 
 const EXPLORER = "https://base-sepolia.blockscout.com/api/v2";
 const ZERO = ZERO_ADDRESS.toLowerCase();
@@ -32,6 +33,7 @@ export type RiskReport = {
   summary: string;
   findings: RiskFinding[];
   traces?: RiskTrace[];
+  age?: WalletAge;
 };
 
 function basescanTx(hash: string): string {
@@ -73,10 +75,14 @@ function summarize(kind: RiskReport["kind"], level: RiskLevel): string {
   return "Public history on Base Sepolia does not show a dispute or a failed payment for this wallet.";
 }
 
-async function walletFindings(address: Address): Promise<{ findings: RiskFinding[]; traces: RiskTrace[] }> {
+async function walletFindings(
+  address: Address,
+  who: "wallet" | "sender" = "wallet",
+): Promise<{ findings: RiskFinding[]; traces: RiskTrace[]; age: WalletAge }> {
   const client = serverClient();
   const findings: RiskFinding[] = [];
   const outsidePromise = outsideFindings(address);
+  const agePromise = walletAgeFor(address);
   try {
     const [code, nonce, balance] = await within(
       Promise.all([
@@ -192,7 +198,13 @@ async function walletFindings(address: Address): Promise<{ findings: RiskFinding
     else findings.push(accurate);
   }
   findings.push(...outside.findings);
-  return { findings, traces: outside.traces };
+  const age = await agePromise;
+  findings.unshift({
+    level: "low",
+    title: who === "sender" ? "Sender wallet age" : "Wallet age",
+    detail: age.detail,
+  });
+  return { findings, traces: outside.traces, age };
 }
 
 async function outsideFindings(address: Address): Promise<{ findings: RiskFinding[]; traces: RiskTrace[]; sent: number; received: number }> {
@@ -395,6 +407,7 @@ export async function analyzeRisk(subject: string): Promise<RiskReport> {
         summary: summarize("wallet", level),
         findings,
         traces: [{ hash: address.toLowerCase(), url: basescanAddress(address), label: "Wallet on Basescan" }, ...reading.traces],
+        age: reading.age,
       };
     }
     if (!isHash(value)) throw new Error("Enter a wallet address or a transaction hash.");
@@ -488,7 +501,7 @@ async function analyzeTransaction(hash: Hash): Promise<RiskReport> {
     });
   }
 
-  const sender = await walletFindings(receipt.from);
+  const sender = await walletFindings(receipt.from, "sender");
   findings.push(...sender.findings, ...(await webFindings(receipt.from)));
   const level = overall(findings);
   const subject = hash.toLowerCase();
@@ -504,5 +517,6 @@ async function analyzeTransaction(hash: Hash): Promise<RiskReport> {
     summary: summarize("transaction", level),
     findings,
     traces: traces.slice(0, 10),
+    age: sender.age,
   };
 }

@@ -303,6 +303,13 @@ html.light textarea {
   }
 }
 
+@media (max-width: 639px) {
+  .pact-visa-face {
+    padding: 0.68rem 0.72rem 0.62rem;
+    border-radius: 15px;
+  }
+}
+
 @media (min-width: 640px) {
   .pact-visa-face {
     padding: 1rem 1.05rem 0.95rem;
@@ -368,6 +375,25 @@ html.light textarea {
   margin-top: 1.15rem;
   height: 2.6rem;
   background: #050605;
+}
+
+@media (max-width: 639px) {
+  .pact-visa-brand {
+    font-size: 0.8rem;
+  }
+
+  .pact-visa-mark {
+    font-size: 0.92rem;
+  }
+
+  .pact-visa-holder {
+    font-size: 0.76rem;
+  }
+
+  .pact-visa-stripe {
+    margin-top: 0.8rem;
+    height: 2rem;
+  }
 }
 
 .pact-visa-sign {
