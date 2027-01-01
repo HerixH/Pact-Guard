@@ -31,7 +31,7 @@ export const products = [
   },
   {
     name: "PactGuard Card",
-    detail: "Your connected wallet card, with released USDC and a QR link",
+    detail: "Your connected wallet card, with a QR that opens Pay for that wallet",
     available: true,
     href: "/card",
   },

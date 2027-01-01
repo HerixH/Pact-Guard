@@ -7,7 +7,7 @@ export function receiptQr(origin: string, hash: string): string {
 export function linkQr(url: string): string {
   return encodeQR(url, "data-url", {
     border: 1,
-    scale: 6,
+    scale: 8,
     ecc: "medium",
   });
 }

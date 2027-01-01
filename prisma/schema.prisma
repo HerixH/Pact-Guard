@@ -82,3 +82,17 @@ model RiskRecord {
   report    String
   createdAt DateTime @default(now())
 }
+
+model AnalyticsEvent {
+  id        Int      @id @default(autoincrement())
+  kind      String
+  path      String
+  label     String   @default("")
+  visitorId String
+  wallet    String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([kind, createdAt])
+  @@index([visitorId])
+}

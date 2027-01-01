@@ -10,6 +10,7 @@ import { WalletButton } from "@/components/wallet-button";
 import type { PactGuardCard } from "@/lib/card";
 import { renderCardJpg, saveCardJpg, type CardJpg } from "@/lib/card-image";
 import { errorText } from "@/lib/errors";
+import { payToPath } from "@/lib/pay-request";
 import { linkQr } from "@/lib/receipt-qr";
 
 export default function CardPage() {
@@ -38,7 +39,7 @@ export default function CardPage() {
       setQr("");
       return;
     }
-    setQr(linkQr(`${window.location.origin}/card`));
+    setQr(linkQr(`${window.location.origin}${payToPath(card.wallet)}`));
   }, [card]);
 
   useEffect(() => {
@@ -89,10 +90,10 @@ export default function CardPage() {
 
   async function copyLink() {
     if (!address || !card) return;
-    const url = `${window.location.origin}/card`;
+    const url = `${window.location.origin}${payToPath(card.wallet)}`;
     try {
       await navigator.clipboard.writeText(url);
-      setNotice("Link copied.");
+      setNotice("Pay link copied. The payer opens Pay with this wallet filled.");
     } catch {
       setNotice(url);
     }
@@ -134,7 +135,7 @@ export default function CardPage() {
     <main className="mx-auto max-w-3xl px-4 pt-8 pb-16 sm:px-5">
       <h1 className="font-display text-[clamp(2.5rem,10vw,4.5rem)] uppercase leading-none text-white">Card</h1>
       <p className="mt-4 max-w-xl text-sm leading-6 text-zinc-400">
-        Your PactGuard card for the connected wallet. The front shows the cardholder and wallet. The back has the QR link. Email stays off the card.
+        Your PactGuard card for the connected wallet. The front shows the cardholder and wallet. The back QR opens Pay for this wallet. Email stays off the card.
       </p>
 
       {!address ? (
@@ -158,7 +159,7 @@ export default function CardPage() {
               {saving ? "Saving card…" : "Download card"}
             </Button>
             <Button variant="ghost" onClick={() => void copyLink()}>
-              Copy card link
+              Copy pay link
             </Button>
             <Link
               href={`/reputation?wallet=${card.wallet}`}

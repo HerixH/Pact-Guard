@@ -11,6 +11,7 @@ primary_region = "iad"
   DATABASE_URL = "file:/data/sqlite.db"
   PORT = "8080"
   APP_ORIGIN = "https://pact-guard.fly.dev"
+  ANALYTICS_WALLETS = "0x1883d5Ec5Ac5259E84F9345928AdD4b67e629DcE,0xde25F46688C78B5f5dE21a7bB06F4EAeF2A13E7A"
   USDC_ADDRESS = "0x036CbD53842c5426634e7929541eC2318f3dCF7e"
   BASE_SEPOLIA_RPC = "https://base-sepolia-rpc.publicnode.com"
 

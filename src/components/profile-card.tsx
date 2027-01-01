@@ -1,15 +1,18 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { useAccount, useDisconnect, useSignMessage } from "wagmi";
+import { erc20Abi } from "viem";
+import { useAccount, useConfig, useDisconnect, useReadContract, useSignMessage } from "wagmi";
 import { CardClose, CardOpen } from "@/components/card-close";
 import { MaterialCard } from "@/components/material-card";
 import { Button, Field } from "@/components/ui";
 import { lookupBasename, useBasename } from "@/components/wallet-label";
 import { postJson } from "@/lib/client-api";
+import { usdcAddress } from "@/lib/config";
 import { errorText } from "@/lib/errors";
 import { isEmail, shortAddress } from "@/lib/format";
 import { signedBody } from "@/lib/sign";
+import { formatUsdc } from "@/lib/usdc";
 
 export type WalletProfile = { name: string; email: string };
 
@@ -173,6 +176,7 @@ export function ProfileCard() {
 
 export function WalletProfilePanel() {
   const { address } = useAccount();
+  const wagmiConfig = useConfig();
   const { disconnectAsync } = useDisconnect();
   const { signMessageAsync } = useSignMessage();
   const { profile, ready, panelOpen, setPanelOpen, setProfile } = useWalletProfile();
@@ -185,6 +189,16 @@ export function WalletProfilePanel() {
   const [basenameReady, setBasenameReady] = useState(false);
   const [walletCopied, setWalletCopied] = useState(false);
   const [walletCopyFailed, setWalletCopyFailed] = useState(false);
+  const token = usdcAddress();
+  const appChain = wagmiConfig.chains[0];
+  const isTestnet = Boolean(appChain && "testnet" in appChain && appChain.testnet);
+  const balance = useReadContract({
+    address: token,
+    abi: erc20Abi,
+    functionName: "balanceOf",
+    args: address ? [address] : undefined,
+    query: { enabled: Boolean(panelOpen && address) },
+  });
 
   useEffect(() => {
     setName(profile?.name ?? "");
@@ -299,6 +313,40 @@ export function WalletProfilePanel() {
           <span className="shrink-0 text-xs text-zinc-500">{walletCopied ? "Copied" : "Copy"}</span>
         </button>
         {walletCopyFailed ? <p className="mt-1 break-all text-xs text-zinc-400">{address}</p> : null}
+        <div className="mt-4 rounded-2xl border border-white/10 bg-white/5 p-3.5 sm:p-4">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-500">Balance</p>
+            <button
+              type="button"
+              className="text-xs font-medium text-zinc-400 transition hover:text-white disabled:opacity-40"
+              disabled={balance.isFetching}
+              onClick={() => void balance.refetch()}
+            >
+              {balance.isFetching ? "Updating…" : "Refresh"}
+            </button>
+          </div>
+          <div className="mt-2 flex items-baseline gap-2">
+            {balance.data !== undefined ? (
+              <>
+                <p className="text-3xl font-semibold tracking-tight tabular-nums text-white">{formatUsdc(balance.data)}</p>
+                <span className="text-sm font-semibold tracking-[0.08em] text-[#c6f000]">USDC</span>
+              </>
+            ) : (
+              <p className="text-base font-medium text-zinc-400">{balance.isError ? "Balance unavailable" : "Reading balance…"}</p>
+            )}
+          </div>
+          <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs text-zinc-500">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#c6f000]" aria-hidden="true" />
+              {appChain?.name ?? "Base"}
+            </span>
+            {isTestnet ? (
+              <span className="rounded-full border border-white/10 bg-black/30 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-400">
+                Testnet
+              </span>
+            ) : null}
+          </div>
+        </div>
         {!basenameReady ? (
           <p className="mt-3 text-sm text-zinc-400">Reading the profile…</p>
         ) : basename ? (

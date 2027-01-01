@@ -16,6 +16,13 @@ export default function PrivacyPage() {
           a transaction you sign. The app reads your address and testnet USDC balance.
         </p>
       </InfoSection>
+      <InfoSection title="Traffic">
+        <p>
+          The app records page views, an anonymous visitor id stored in your browser, and the labels of buttons and links you click. A
+          connected wallet address is stored with those events when a wallet is connected. These records are private to the operator of this
+          deployment. The operator opens them with an access token or the owner wallet. They are not shown on a public page.
+        </p>
+      </InfoSection>
       <InfoSection title="What we store">
         <p>
           Agreement text is stored off-chain so the app can show it later. That includes the title, summary, milestone text, amounts, the

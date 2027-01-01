@@ -33,6 +33,7 @@ export function WalletButton({ className = "", label = "Connect wallet" }: { cla
         }
         setPanelOpen(true);
       }}
+      aria-label={connected ? shownName || (address ? shortAddress(address) : label) : label}
       className={`inline-flex h-10 max-w-[9.75rem] items-center justify-center rounded-xl bg-[#c6f000] px-2.5 py-1.5 text-sm font-semibold text-black hover:bg-[#e4ff5e] sm:h-11 sm:max-w-none sm:px-4 sm:py-2.5 sm:text-base ${wide ? "h-auto w-full max-w-none" : ""}`}
     >
       {!connected ? (

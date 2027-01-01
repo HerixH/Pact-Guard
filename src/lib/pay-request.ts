@@ -24,6 +24,19 @@ export function payRequestPath(request: PayRequest): string {
   return `/pay?${params.toString()}`;
 }
 
+export function payToPath(to: string): string {
+  const params = new URLSearchParams();
+  params.set("to", requestRecipient(to) ?? to.trim());
+  return `/pay?${params.toString()}`;
+}
+
+export function readPayTo(params: { get(name: string): string | null }): string | null {
+  const to = params.get("to")?.trim() ?? "";
+  const amount = params.get("amount")?.trim() ?? "";
+  if (!to || amount) return null;
+  return requestRecipient(to);
+}
+
 export function readPayRequest(params: { get(name: string): string | null }): PayRequest | null {
   const to = params.get("to")?.trim() ?? "";
   const amount = params.get("amount")?.trim() ?? "";
@@ -45,6 +58,7 @@ export function payRequestProblem(params: { get(name: string): string | null }):
   const note = (params.get("note") ?? "").trim();
   if (!to && !amount && !note) return "";
   if (!requestRecipient(to)) return "This payment request needs a wallet or Basename.";
+  if (!amount) return "";
   try {
     parseUsdc(amount);
   } catch {

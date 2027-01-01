@@ -146,15 +146,15 @@ function CardBack({ qr, wallet, glare }: { qr: string; wallet: string; glare: { 
       <img src="/brand/mark-links.svg" alt="" className="pact-visa-watermark pact-visa-watermark-back" />
       <span className="pact-visa-glare" style={{ background: `radial-gradient(circle at ${glare.x}% ${glare.y}%, rgba(255,255,255,0.22), transparent 42%)` }} />
       <div className="pact-visa-stripe" />
-      <div className="mt-4 flex items-center gap-3 px-4">
+      <div className="mt-3 flex items-start gap-3 px-4">
         <div className="pact-visa-sign min-w-0 flex-1">
           <p className="pact-visa-kicker">Wallet</p>
-          <p className="truncate font-mono text-[10px]">{wallet}</p>
+          <p className="break-all font-mono text-[10px] leading-4">{wallet}</p>
         </div>
-        {qr ? <img src={qr} alt="Card QR code" width={64} height={64} className="h-16 w-16 shrink-0 rounded-sm bg-white p-1" /> : null}
+        {qr ? <img src={qr} alt="Pay this wallet QR code" width={128} height={128} className="h-[6.75rem] w-[6.75rem] shrink-0 rounded-md bg-white p-1.5 sm:h-32 sm:w-32" /> : null}
       </div>
       <p className="mt-auto px-4 pb-4 text-[10px] leading-4 text-[#d7dec8]">
-        This is your wallet address onchain. PactGuard does not hold your funds.
+        Scan to pay this wallet. PactGuard does not hold your funds.
       </p>
     </div>
   );

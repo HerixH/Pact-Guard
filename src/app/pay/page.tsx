@@ -16,7 +16,7 @@ import { FAUCETS, usdcAddress } from "@/lib/config";
 import { errorText } from "@/lib/errors";
 import { isEmail, sameAddress } from "@/lib/format";
 import { PAY_CHOOSER_EVENT } from "@/lib/pay-open";
-import { payRequestPath, payRequestProblem, readPayRequest, requestRecipient, type PayRequest } from "@/lib/pay-request";
+import { payRequestPath, payRequestProblem, readPayRequest, readPayTo, requestRecipient, type PayRequest } from "@/lib/pay-request";
 import { linkQr } from "@/lib/receipt-qr";
 import { formatUsdc, parseUsdc } from "@/lib/usdc";
 
@@ -115,6 +115,7 @@ function PayScreen() {
   const [requestCopied, setRequestCopied] = useState(false);
   const [requestNotice, setRequestNotice] = useState("");
   const [incoming, setIncoming] = useState<PayRequest | null>(null);
+  const [payTo, setPayTo] = useState("");
   const [requestProblem, setRequestProblem] = useState("");
   const formRef = useRef<HTMLDivElement>(null);
   const balance = useReadContract({
@@ -138,13 +139,23 @@ function PayScreen() {
   useEffect(() => {
     const params = new URLSearchParams(requestKey);
     const request = readPayRequest(params);
+    const recipientOnly = readPayTo(params);
     setIncoming(request);
+    setPayTo(recipientOnly ?? "");
     setRequestProblem(payRequestProblem(params));
-    if (!request) return;
-    setRecipient(request.to);
-    setAmount(request.amount);
-    setNote(request.note);
-    setFormOpen(false);
+    if (request) {
+      setRecipient(request.to);
+      setAmount(request.amount);
+      setNote(request.note);
+      setFormOpen(false);
+      setRequestOpen(false);
+      return;
+    }
+    if (!recipientOnly) return;
+    setRecipient(recipientOnly);
+    setAmount("");
+    setNote("");
+    setFormOpen(true);
     setRequestOpen(false);
   }, [requestKey]);
 
@@ -473,13 +484,26 @@ function PayScreen() {
           </div>
         </MaterialCard>
       ) : null}
+      {payTo ? (
+        <MaterialCard highlight className="mt-8">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#c6f000]">Pay this wallet</p>
+          <p className="mt-2 break-all text-sm leading-6 text-zinc-300">
+            {isAddress(payTo) ? <WalletLabel address={payTo} /> : payTo}
+          </p>
+          <p className="mt-3 text-sm leading-6 text-zinc-400">
+            {address
+              ? "The recipient is filled. Enter the USDC amount and send. The funds go straight to this Base wallet."
+              : "Connect the paying wallet, then enter the USDC amount. The funds go straight to this Base wallet."}
+          </p>
+        </MaterialCard>
+      ) : null}
       {requestProblem ? <p className="mt-4 text-sm leading-6 text-zinc-300">{requestProblem}</p> : null}
 
       {!address ? (
         <MaterialCard className="mt-8">
           <p className="text-lg font-semibold text-white">Connect the paying wallet</p>
           <p className="mt-2 text-sm leading-6 text-zinc-400">
-            {incoming ? "The wallet you connect pays this request." : "The wallet you connect sends the USDC."}
+            {incoming || payTo ? "The wallet you connect pays this request." : "The wallet you connect sends the USDC."}
           </p>
           <div className="mt-6">
             <WalletButton className="w-full" label="Connect wallet" />
@@ -499,7 +523,7 @@ function PayScreen() {
         </MaterialCard>
       ) : null}
 
-      {address || incoming ? (
+      {address || incoming || payTo ? (
         <>
           {formOpen ? (
             <div ref={formRef}>

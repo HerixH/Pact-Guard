@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo_Black, Manrope } from "next/font/google";
+import { AnalyticsTracker } from "@/components/analytics-tracker";
 import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
 import { Providers } from "@/components/providers";
@@ -44,6 +45,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <div className="dotfield no-print pointer-events-none fixed inset-0 -z-10" />
         <div className="vignette no-print pointer-events-none fixed inset-0 -z-10" />
         <Providers>
+          <AnalyticsTracker />
           <div className="relative z-10 flex min-h-dvh flex-col pb-[calc(4.75rem+env(safe-area-inset-bottom))] md:min-h-screen md:pb-0 print:min-h-0 print:pb-0">
             <Header />
             <div className="flex-1">{children}</div>

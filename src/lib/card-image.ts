@@ -111,7 +111,7 @@ function drawBack(ctx: CanvasRenderingContext2D, wallet: string, qr: HTMLImageEl
   ctx.fillStyle = "#050605";
   ctx.fillRect(0, top + 56, WIDTH, 92);
 
-  roundRect(ctx, 48, top + 188, 700, 118, 8);
+  roundRect(ctx, 48, top + 188, 620, 132, 8);
   ctx.fillStyle = "#f4f1e4";
   ctx.fill();
   ctx.fillStyle = "#4c7300";
@@ -123,14 +123,14 @@ function drawBack(ctx: CanvasRenderingContext2D, wallet: string, qr: HTMLImageEl
 
   if (qr) {
     ctx.fillStyle = "#ffffff";
-    roundRect(ctx, WIDTH - 196, top + 188, 148, 148, 8);
+    roundRect(ctx, WIDTH - 292, top + 176, 244, 244, 10);
     ctx.fill();
-    ctx.drawImage(qr, WIDTH - 186, top + 198, 128, 128);
+    ctx.drawImage(qr, WIDTH - 280, top + 188, 220, 220);
   }
 
   ctx.fillStyle = "#d7dec8";
   ctx.font = sans(20);
-  wrapText(ctx, "This is your wallet address onchain. PactGuard does not hold your funds.", 48, top + 560, WIDTH - 96, 28);
+  wrapText(ctx, "Scan to pay this wallet. PactGuard does not hold your funds.", 48, top + 560, WIDTH - 96, 28);
 }
 
 function wrapText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, maxWidth: number, lineHeight: number) {
