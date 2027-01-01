@@ -165,6 +165,7 @@ export const config = createConfig({
       appName: "PactGuard",
       appDescription: "AI-powered programmable escrow",
       appUrl: appUrl(),
+      appIcon: `${appUrl()}/icon.png`,
     },
   ),
   transports: {

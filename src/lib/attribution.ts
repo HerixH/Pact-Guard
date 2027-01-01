@@ -1,6 +1,6 @@
 import type { Hex } from "viem";
 
-const DEFAULT_BUILDER_CODE = "bc_9rpjt0oe";
+const DEFAULT_BUILDER_CODE = "bc_btd6saa1";
 const ERC_8021_MARKER = "80218021802180218021802180218021";
 
 export const BASE_BUILDER_CODE = process.env.NEXT_PUBLIC_BASE_BUILDER_CODE?.trim() || DEFAULT_BUILDER_CODE;

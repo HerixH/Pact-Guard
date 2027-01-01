@@ -18,9 +18,42 @@ const sans = Manrope({
   variable: "--font-manrope",
 });
 
+const appOrigin = process.env.APP_ORIGIN?.trim() || "https://pact-guard.fly.dev";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(appOrigin),
+  applicationName: "PactGuard",
   title: "PactGuard",
   description: "AI-powered programmable escrow for trusted digital commerce.",
+  icons: {
+    shortcut: "/favicon.ico",
+    icon: [
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+  openGraph: {
+    title: "PactGuard",
+    description: "AI-powered programmable escrow for trusted digital commerce.",
+    url: "/",
+    siteName: "PactGuard",
+    type: "website",
+    images: [
+      {
+        url: "/icon.png",
+        width: 512,
+        height: 512,
+        alt: "PactGuard",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary",
+    title: "PactGuard",
+    description: "AI-powered programmable escrow for trusted digital commerce.",
+    images: ["/icon.png"],
+  },
 };
 
 export const viewport: Viewport = {
